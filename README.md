@@ -39,7 +39,7 @@ Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu
 | Tag | Uso |
 | --- | --- |
 | `main` | Demo aggiornata all’ultimo push di main che supera i test (predefinito) |
-| `sha-<hash completo>` | Versione del commit in testa a un push su main, utile per tornare indietro |
+| `sha-<primi 12 caratteri>` | Versione del commit in testa a un push su main, utile per tornare indietro |
 | `vX.Y.Z` | Release creata pubblicando il tag Git corrispondente, ad esempio `v0.1.0` |
 
 ### Compilazione dai sorgenti
