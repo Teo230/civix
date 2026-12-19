@@ -26,7 +26,7 @@ In una piccola associazione, una sola persona può seguire l’intera organizzaz
 
 ### Immagine già compilata (Linux amd64)
 
-Con Docker Engine e Docker Compose v2 basta scaricare [compose.image.yaml](compose.image.yaml) in una cartella dedicata oppure usare il clone del repository. Per un pacchetto privato esegui `docker login ghcr.io -u NOME_GITHUB` e inserisci come password un token personale classico con `read:packages` di un utente autorizzato. Non salvare il token in `.env`.
+Con Docker Engine e Docker Compose v2 basta scaricare [compose.image.yaml](compose.image.yaml) in una cartella dedicata oppure usare il clone del repository. L’immagine è pubblica e si scarica senza account GitHub o login Docker.
 
 ```bash
 docker compose -f compose.image.yaml up -d --pull always
@@ -40,7 +40,10 @@ Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu
 | --- | --- |
 | `main` | Demo aggiornata all’ultimo push di main che supera i test (predefinito) |
 | `sha-<primi 12 caratteri>` | Versione del commit in testa a un push su main, utile per tornare indietro |
-| `vX.Y.Z` | Release creata pubblicando il tag Git corrispondente, ad esempio `v0.1.0` |
+| `vX.Y.Z` | Versione di una GitHub Release pubblicata, ad esempio `v0.1.0` |
+| `latest` | Disponibile dalla prima release stabile contrassegnata come Latest su GitHub |
+
+Per un rilascio, pubblica una [GitHub Release](https://github.com/Teo230/civix/releases/new) con il tag desiderato. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `v0.1.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
 
 ### Compilazione dai sorgenti
 

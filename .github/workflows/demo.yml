@@ -2,7 +2,8 @@ name: Demo Docker
 on:
   push:
     branches: [main]
-    tags: ['v*.*.*']
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,8 +27,8 @@ jobs:
       - name: Prepara versione e immagine
         run: |
           version="sha-${GITHUB_SHA:0:12}"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
             version="$GITHUB_REF_NAME"
           fi
           echo "CIVIX_VERSION=$version" >> "$GITHUB_ENV"
@@ -45,21 +46,32 @@ jobs:
             curl -fsS "$url/_content/Civix.UI/$file" -o /dev/null
           done
       - name: Pubblica su GitHub Container Registry
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/main' || github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$CIVIX_VERSION"
           docker pull "$IMAGE:$CIVIX_VERSION"
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+          alias_tag=""
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            if jq -e '.release.prerelease == false' "$GITHUB_EVENT_PATH" >/dev/null && [[ "$CIVIX_VERSION" != *-* ]]; then
+              latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+              if [[ "$latest" == "$CIVIX_VERSION" ]]; then alias_tag=latest; fi
+            fi
+          else
             head=$(git ls-remote origin refs/heads/main | cut -f1)
             if [[ "$head" == "$GITHUB_SHA" ]]; then
-              docker tag "$IMAGE:$CIVIX_VERSION" "$IMAGE:main"
-              docker push "$IMAGE:main"
-              docker pull "$IMAGE:main"
+              alias_tag=main
             fi
           fi
+          if [[ -n "$alias_tag" ]]; then
+            docker tag "$IMAGE:$CIVIX_VERSION" "$IMAGE:$alias_tag"
+            docker push "$IMAGE:$alias_tag"
+          fi
+          anonymous=$(mktemp -d)
+          docker --config "$anonymous" pull "$IMAGE:$CIVIX_VERSION"
+          if [[ -n "$alias_tag" ]]; then docker --config "$anonymous" pull "$IMAGE:$alias_tag"; fi
       - if: failure()
         run: docker compose -f compose.image.yaml logs
       - if: always()
