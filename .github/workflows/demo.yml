@@ -6,7 +6,7 @@ on:
     types: [published]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   packages: write
 env:
   IMAGE: ghcr.io/teo230/civix
@@ -52,7 +52,8 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$CIVIX_VERSION"
-          docker pull "$IMAGE:$CIVIX_VERSION"
+          anonymous=$(mktemp -d)
+          docker --config "$anonymous" pull "$IMAGE:$CIVIX_VERSION"
           alias_tag=""
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
             if jq -e '.release.prerelease == false' "$GITHUB_EVENT_PATH" >/dev/null && [[ "$CIVIX_VERSION" != *-* ]]; then
@@ -69,9 +70,43 @@ jobs:
             docker tag "$IMAGE:$CIVIX_VERSION" "$IMAGE:$alias_tag"
             docker push "$IMAGE:$alias_tag"
           fi
-          anonymous=$(mktemp -d)
-          docker --config "$anonymous" pull "$IMAGE:$CIVIX_VERSION"
           if [[ -n "$alias_tag" ]]; then docker --config "$anonymous" pull "$IMAGE:$alias_tag"; fi
+      - name: Crea release e pubblica la stessa immagine con il tag di versione
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Un push concorrente può aver già riservato il numero. Non spostare mai un tag.
+          for attempt in {1..5}; do
+            tags=$(git ls-remote --tags --refs origin 'v*' | sed 's|refs/tags/||' |
+              awk '$2 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ {print $2, $1}' | sort -V)
+            version=$(awk -v sha="$GITHUB_SHA" '$2 == sha {v=$1} END {print v}' <<< "$tags")
+            if [[ -n "$version" ]]; then break; fi
+            previous=$(tail -1 <<< "$tags" | cut -d' ' -f1)
+            version=v0.1.0
+            if [[ -n "$previous" ]]; then
+              version="${previous%.*}.$((10#${previous##*.} + 1))"
+            fi
+            if git push origin "HEAD:refs/tags/$version"; then break; fi
+            if [[ "$attempt" == 5 ]]; then exit 1; fi
+            sleep 2
+          done
+          echo "Versione $version"
+          anonymous=$(mktemp -d)
+          docker tag "$IMAGE:$CIVIX_VERSION" "$IMAGE:$version"
+          docker push "$IMAGE:$version"
+          docker --config "$anonymous" pull "$IMAGE:$version"
+          api="repos/$GITHUB_REPOSITORY/releases"
+          if ! gh api "$api/tags/$version" --silent 2>/dev/null; then
+            notes=$(printf '%s\n\nCommit %s\n\n`docker pull %s:%s`' "$(git log -1 --format=%s)" "$GITHUB_SHA" "$IMAGE" "$version")
+            gh api "$api" -f tag_name="$version" -f name="Civix $version" -f body="$notes" --jq .html_url
+          fi
+          if [[ "$(gh api "$api/latest" --jq .tag_name)" == "$version" ]]; then
+            docker tag "$IMAGE:$version" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+            docker --config "$anonymous" pull "$IMAGE:latest"
+          fi
       - if: failure()
         run: docker compose -f compose.image.yaml logs
       - if: always()

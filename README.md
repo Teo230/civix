@@ -43,7 +43,9 @@ Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu
 | `vX.Y.Z` | Versione di una GitHub Release pubblicata, ad esempio `v0.1.0` |
 | `latest` | Disponibile dalla prima release stabile contrassegnata come Latest su GitHub |
 
-Per un rilascio, pubblica una [GitHub Release](https://github.com/Teo230/civix/releases/new) con il tag desiderato. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `v0.1.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
+Ogni push su `main` che supera i test genera una [GitHub Release](https://github.com/Teo230/civix/releases) per il commit in testa al push. La prima versione è `v0.1.0`. I rilasci successivi incrementano la patch del tag stabile più alto. Ripetendo il workflow per lo stesso commit si riusa la versione assegnata.
+
+Per cambiare versione minor o major si può pubblicare manualmente una release con il tag desiderato. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `v0.2.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
 
 ### Compilazione dai sorgenti
 
