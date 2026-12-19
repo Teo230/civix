@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Source Link in .NET 10 rejects GitHub SHA-256 commit IDs. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>
