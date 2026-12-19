@@ -1,0 +1,26 @@
+@inherits LayoutComponentBase
+
+<div class="page bg-body" data-bs-theme="@(_dark ? "dark" : "light")">
+    <header class="navbar">
+        <div class="container-xl">
+            <a class="navbar-brand gap-2" href="/">
+                <span class="avatar avatar-sm bg-blue text-white"><CivixIcon Name="shield" /></span>
+                Civix
+            </a>
+            <CivixIconButton Icon="@(_dark ? "light_mode" : "dark_mode")"
+                             Label="@(_dark ? "Attiva tema chiaro" : "Attiva tema scuro")"
+                             OnClick="() => _dark = !_dark" />
+        </div>
+    </header>
+    <main class="container-xl py-5 text-body">@Body</main>
+</div>
+
+@code {
+    private bool _dark;
+}
+
+<div id="blazor-error-ui" data-nosnippet>
+    Si è verificato un errore.
+    <a href="." class="Ricarica">Ricarica</a>
+    <span class="dismiss">🗙</span>
+</div>

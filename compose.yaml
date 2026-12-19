@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${CIVIX_BIND:-127.0.0.1}:${CIVIX_PORT:-8080}:8080"
+    volumes:
+      - keys:/home/app/.aspnet/DataProtection-Keys
+    restart: unless-stopped
+
+volumes:
+  keys:

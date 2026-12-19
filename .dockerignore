@@ -1,0 +1,15 @@
+**
+!src/
+!src/Civix.Web/
+!src/Civix.Web/**
+!src/Civix.UI/
+!src/Civix.UI/**
+**/node_modules
+**/bin
+**/obj
+**/.env*
+**/*.user
+**/*.pfx
+**/*.pem
+**/Properties/launchSettings.json
+**/appsettings.Development.json

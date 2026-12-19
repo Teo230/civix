@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@tabler/core": "1.8.4",
+    "material-symbols": "0.51.0"
+  }
+}

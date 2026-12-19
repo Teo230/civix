@@ -1,0 +1,13 @@
+<article class="card h-100">
+    <div class="card-body">
+        <div class="avatar bg-blue-lt mb-3"><CivixIcon Name="@Icon" /></div>
+        <h2 class="card-title mb-2">@Title</h2>
+        <div class="text-secondary">@ChildContent</div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = default!;
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

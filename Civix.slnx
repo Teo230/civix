@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Civix.UI/Civix.UI.csproj" />
+    <Project Path="src/Civix.Web/Civix.Web.csproj" />
+  </Folder>
+</Solution>

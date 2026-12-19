@@ -1,0 +1,9 @@
+<button type="button" class="btn btn-icon btn-ghost-secondary" aria-label="@Label" title="@Label" @onclick="OnClick">
+    <CivixIcon Name="@Icon" />
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = default!;
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+}
