@@ -24,7 +24,7 @@ jobs:
       - name: Verifica pagina e risorse locali
         run: |
           url=http://127.0.0.1:8080
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 "$url/" -o /tmp/home.html
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$url/" -o /tmp/home.html
           grep -q 'Panoramica dei moduli' /tmp/home.html
           for file in tabler.min.css outlined.css material-symbols-outlined.woff2; do
             curl -fsS "$url/_content/Civix.UI/$file" -o /dev/null
