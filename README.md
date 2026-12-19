@@ -26,26 +26,28 @@ In una piccola associazione, una sola persona può seguire l’intera organizzaz
 
 ### Immagine già compilata (Linux amd64)
 
-Con Docker Engine e Docker Compose v2 basta scaricare [compose.image.yaml](compose.image.yaml) in una cartella dedicata oppure usare il clone del repository. L’immagine è pubblica e si scarica senza account GitHub o login Docker.
+Con Docker Engine e Docker Compose v2 basta scaricare [compose.yaml](https://github.com/Teo230/civix/releases/latest/download/compose.yaml) in una cartella dedicata. L’immagine è pubblica e si scarica senza account GitHub o login Docker.
 
 ```bash
-docker compose -f compose.image.yaml up -d --pull always
+mkdir -p civix-demo && cd civix-demo
+curl -fL https://github.com/Teo230/civix/releases/latest/download/compose.yaml -o compose.yaml
+docker compose up -d --pull always
 ```
 
-Apri [Civix](http://127.0.0.1:8080). Ripeti il comando per aggiornare la demo. Per fermarla esegui `docker compose -f compose.image.yaml down`. Le impostazioni di rete indicate sotto valgono anche per questo file.
+Apri [Civix](http://127.0.0.1:8080). Ripeti solo l’ultimo comando per aggiornare la demo. Per fermarla esegui `docker compose down`. Le impostazioni di rete indicate sotto valgono anche per questo file.
 
 Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu. Puoi scegliere il tag con `CIVIX_VERSION` in `.env`.
 
 | Tag | Uso |
 | --- | --- |
-| `main` | Demo aggiornata all’ultimo push di main che supera i test (predefinito) |
+| `main` | Demo aggiornata all’ultimo push di main che supera i test |
 | `sha-<primi 12 caratteri>` | Versione del commit in testa a un push su main, utile per tornare indietro |
-| `vX.Y.Z` | Versione di una GitHub Release pubblicata, ad esempio `v0.1.0` |
-| `latest` | Disponibile dalla prima release stabile contrassegnata come Latest su GitHub |
+| `X.Y.Z` | Versione specifica di una GitHub Release, ad esempio `0.1.1` |
+| `latest` | Ultima release stabile contrassegnata come Latest su GitHub (predefinito) |
 
-Ogni push su `main` che supera i test genera una [GitHub Release](https://github.com/Teo230/civix/releases) per il commit in testa al push. La prima versione è `v0.1.0`. I rilasci successivi incrementano la patch del tag stabile più alto. Ripetendo il workflow per lo stesso commit si riusa la versione assegnata.
+Ogni push su `main` che supera i test genera una [GitHub Release](https://github.com/Teo230/civix/releases) per il commit in testa al push. Da `0.1.1` ogni release include un file Compose che segue `latest`, anche se scaricato da una versione precedente. Per fissare una versione, imposta ad esempio `CIVIX_VERSION=0.1.1` nel file `.env`. I rilasci successivi incrementano la patch del tag stabile più alto. Ripetendo il workflow per lo stesso commit si riusa la versione assegnata.
 
-Per cambiare versione minor o major si può pubblicare manualmente una release con il tag desiderato. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `v0.2.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
+Per cambiare versione minor o major si può pubblicare manualmente una release con il tag numerico senza prefisso. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `0.2.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
 
 ### Compilazione dai sorgenti
 
