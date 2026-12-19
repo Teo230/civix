@@ -24,6 +24,26 @@ In una piccola associazione, una sola persona può seguire l’intera organizzaz
 
 ## Avvio della demo su Linux
 
+### Immagine già compilata (Linux amd64)
+
+Con Docker Engine e Docker Compose v2 basta scaricare [compose.image.yaml](compose.image.yaml) in una cartella dedicata oppure usare il clone del repository. Per un pacchetto privato esegui `docker login ghcr.io -u NOME_GITHUB` e inserisci come password un token personale classico con `read:packages` di un utente autorizzato. Non salvare il token in `.env`.
+
+```bash
+docker compose -f compose.image.yaml up -d --pull always
+```
+
+Apri [Civix](http://127.0.0.1:8080). Ripeti il comando per aggiornare la demo. Per fermarla esegui `docker compose -f compose.image.yaml down`. Le impostazioni di rete indicate sotto valgono anche per questo file.
+
+Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu. Puoi scegliere il tag con `CIVIX_VERSION` in `.env`.
+
+| Tag | Uso |
+| --- | --- |
+| `main` | Demo aggiornata all’ultimo push di main che supera i test (predefinito) |
+| `sha-<hash completo>` | Versione del commit in testa a un push su main, utile per tornare indietro |
+| `vX.Y.Z` | Release creata pubblicando il tag Git corrispondente, ad esempio `v0.1.0` |
+
+### Compilazione dai sorgenti
+
 Servono Git, Docker Engine in esecuzione e il plugin Docker Compose v2. La prima build scarica le immagini .NET da Microsoft. Non serve installare .NET o Node.js sul PC.
 
 ```bash
