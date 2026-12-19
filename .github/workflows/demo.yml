@@ -104,7 +104,7 @@ jobs:
           api="repos/$GITHUB_REPOSITORY/releases"
           if ! gh api "$api/tags/$version" --silent 2>/dev/null; then
             notes=$(printf '%s\n\nCommit %s\n\n`docker pull %s:%s`' "$(git log -1 --format=%s)" "$GITHUB_SHA" "$IMAGE" "$version")
-            gh api "$api" -f tag_name="$version" -f name="Civix $version" -f body="$notes" --jq .html_url
+            gh api "$api" -f tag_name="$version" -f name="$version" -f body="$notes" --jq .html_url
           fi
           if [[ "$(gh api "$api/latest" --jq .tag_name)" == "$version" ]]; then
             docker tag "$IMAGE:$version" "$IMAGE:latest"
