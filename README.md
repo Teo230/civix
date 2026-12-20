@@ -1,12 +1,12 @@
 # Civix
 
-**Civix è una piattaforma gestionale per le associazioni di volontariato di Protezione Civile di ogni dimensione.**
+**Civix è un gestionale self-hosted per le associazioni di volontariato di Protezione Civile.** Ogni installazione è dedicata a una sola associazione. La versione 0.1.x è una demo senza autenticazione. Usare soltanto dati fittizi.
 
 Chi può partecipare alla prossima esercitazione? Quali attrezzature sono disponibili? Quali corsi hanno seguito i volontari?
 
 Civix nasce per aiutare chi coordina l’associazione a trovare queste risposte in un unico posto, dalla gestione quotidiana alla preparazione delle attività sul territorio.
 
-[Prova la demo](https://civix-demo.teo230-homelab.dev/) · [Consulta la roadmap](ROADMAP.md)
+[Prova la demo](https://civix-demo.teo230-homelab.dev/) · [Consulta la roadmap](ROADMAP.md) · [Wiki](https://github.com/Teo230/civix/wiki) · [Progetto GitHub](https://github.com/Teo230/civix/projects)
 
 ## Funzionalità previste
 
@@ -16,11 +16,11 @@ Civix nasce per aiutare chi coordina l’associazione a trovare queste risposte 
 | **Materiali e attrezzature** | Tieni aggiornato l’inventario e verifica quali dotazioni sono disponibili. |
 | **Attività** | Organizza servizi, esercitazioni ed eventi e tieni traccia delle partecipazioni. |
 | **Formazione** | Registra i corsi e consulta il percorso formativo di ciascun volontario. |
-| **Previsioni e segnalazioni** | Consulta le previsioni e raccogli le segnalazioni dal territorio per pianificare le attività. |
+| **Meteo e allerte** | Consulta le previsioni e verifica le allerte ufficiali per pianificare le attività. |
 
 ## Esempio d’uso previsto
 
-Per preparare un’esercitazione, il coordinatore consulta i percorsi formativi dei volontari, individua le persone da coinvolgere e verifica le dotazioni disponibili. Prima dell’uscita, controlla le previsioni e le segnalazioni relative alla zona. Al termine, registra le presenze.
+Per preparare un’esercitazione, il coordinatore consulta i percorsi formativi dei volontari, individua le persone da coinvolgere e verifica le dotazioni disponibili. Prima dell’uscita, controlla le previsioni e le allerte relative alla zona. Al termine, registra le presenze.
 
 In una piccola associazione, una sola persona può seguire l’intera organizzazione. In una realtà più grande, i responsabili della formazione, del magazzino e delle attività possono fare riferimento alle stesse informazioni.
 

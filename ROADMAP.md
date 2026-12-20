@@ -1,40 +1,62 @@
 # Roadmap di Civix
 
-Il primo obiettivo è permettere a un coordinatore di organizzare un’esercitazione, coinvolgere i volontari e registrare le presenze. Le fasi indicano un ordine di lavoro proposto, senza date di rilascio confermate.
+[Demo](https://civix-demo.teo230-homelab.dev/) · [Wiki](https://github.com/Teo230/civix/wiki) · [Milestone](https://github.com/Teo230/civix/milestones) · [Projects](https://github.com/Teo230/civix/projects) · [Release](https://github.com/Teo230/civix/releases)
 
-## Già disponibile
+La serie **0.1.x** è un’anteprima dei moduli. Il primo traguardo operativo è la **1.0.0**. Un’associazione potrà installare Civix sul proprio server, invitare i volontari, organizzare un intervento e verificare le ore svolte da ciascuno.
 
-- [x] [Demo pubblica](https://civix-demo.teo230-homelab.dev/) con panoramica dei cinque moduli e selettore del tema.
-- [x] [Release GitHub](https://github.com/Teo230/civix/releases) con immagine Docker e file Compose per avviare la demo in locale.
+Ogni corso, intervento o manutenzione interna parte da un’attività creata da un utente autorizzato. Il responsabile registra le ore effettive una volta sola. Per esempio, tre volontari impegnati per due ore nello stesso intervento producono sei ore-persona e due ore di durata.
 
-La demo è un’anteprima senza autenticazione né database. Per le prove usate solo dati fittizi.
+## Piano di rilascio
 
-## 1. Accessi e anagrafica
+Le versioni indicano l’ordine previsto. Le milestone non hanno ancora date di consegna.
 
-- [ ] Separare la demo pubblica dall’ambiente di lavoro dell’associazione.
-- [ ] Introdurre account e permessi per controllare chi può leggere e modificare i recapiti.
-- [ ] Consentire di inserire, cercare, aggiornare e archiviare un volontario.
-- [ ] Conservare i dati dopo il riavvio e verificare il ripristino da un backup.
 
-## 2. Prima esercitazione
+### Fondamenta
 
-- [ ] Creare un’attività in calendario con data, luogo e responsabile.
-- [ ] Selezionare i volontari dall’anagrafica e raccogliere le disponibilità.
-- [ ] Registrare le presenze effettive e consultare lo storico per attività e per volontario.
+| Versione | Milestone | Risultato atteso |
+| --- | --- | --- |
+| 0.2.0 | Architettura e database | Avviare Civix con PostgreSQL, preparare lo schema e configurare l’associazione. |
+| 0.3.0 | Accessi e permessi | Invitare i volontari e verificare che ogni ruolo acceda ai soli dati autorizzati. |
+| 0.4.0 | Associazione e anagrafica | Importare i volontari, gestire le sedi e approvare le modifiche ai profili. |
+| 0.5.0 | Documenti e scadenze | Registrare gli estremi dei documenti, le qualifiche e gli avvisi di scadenza. |
 
-La prima prova sul campo sarà completata quando un coordinatore potrà aprire l’esercitazione da smartphone, registrare un’assenza tra i volontari confermati e ritrovare il dato nello storico dopo un nuovo accesso.
+### Operatività
 
-## 3. Dotazioni e formazione
+| Versione | Milestone | Risultato atteso |
+| --- | --- | --- |
+| 0.6.0 | Attività e calendario | Pianificare turni e ricorrenze, raccogliere disponibilità e confermare i partecipanti. |
+| 0.7.0 | Squadre e presenze | Registrare gli accreditamenti regionali e rendicontare le ore effettive. |
+| 0.8.0 | Formazione e operatività | Gestire corsi e sessioni, indicare i requisiti mancanti e anticiparne la scadenza. |
+| 0.9.0 | Dashboard e statistiche | Verificare ore, partecipazioni e volontari unici nei report essenziali. |
+| 1.0.0 | MVP operativo stabile | Completare una prova dalla prima installazione alla chiusura di un’attività, inclusi backup e ripristino. |
 
-- [ ] Gestire l’inventario, assegnare le attrezzature a un’attività e registrarne il rientro.
-- [ ] Segnalare le dotazioni già impegnate in attività con orari sovrapposti.
-- [ ] Registrare i corsi frequentati e consultare la formazione dei volontari durante la composizione della squadra.
+### Logistica
 
-## 4. Previsioni e segnalazioni
+| Versione | Milestone | Risultato atteso |
+| --- | --- | --- |
+| 1.1.0 | Magazzino e inventario | Tracciare beni, consumabili, prenotazioni e rettifiche di inventario. |
+| 1.2.0 | DPI e dotazioni personali | Seguire richieste, consegne, sostituzioni e restituzioni per volontario. |
+| 1.3.0 | Mezzi e manutenzioni | Collegare prenotazioni e registri di marcia alle attività e pianificare le manutenzioni. |
 
-- [ ] Mostrare le previsioni per la zona dell’attività con fonte e orario di aggiornamento.
-- [ ] Raccogliere le segnalazioni dal territorio con luogo, data e stato di verifica.
+### Comunicazioni e report
 
-## Come contribuire
+| Versione | Milestone | Risultato atteso |
+| --- | --- | --- |
+| 1.4.0 | Bacheca e comunicazioni | Programmare comunicazioni mirate e verificare le prese visione. |
+| 1.5.0 | Meteo e allerte | Mostrare previsioni locali e allerte ufficiali con fonte e validità. |
+| 1.6.0 | Connettori di comunicazione | Configurare i canali esterni e approvare le proposte di pubblicazione. |
+| 1.7.0 | Reportistica avanzata | Esportare i registri completi e approvare il riepilogo annuale in PDF. |
 
-Quale passaggio richiede più tempo nella vostra associazione? [Aprite una issue](https://github.com/Teo230/civix/issues/new) descrivendo un caso concreto e il risultato desiderato, senza inserire dati personali.
+## Requisiti comuni
+
+- Verificare permessi, riservatezza, tracciabilità delle modifiche e accessibilità in ogni modulo.
+- Prima della 1.0.0, provare installazione, migrazione e recupero dei dati su Linux AMD64 e ARM64. La PWA richiede una connessione.
+- Distribuire le versioni stabili tramite un workflow avviato manualmente. Aggiornare la demo separata con dati fittizi e senza invii esterni.
+
+## Evoluzioni senza versione assegnata
+
+- **Organizzazione** — Contabilità, acquisti, ruoli operativi aggiuntivi, altre procedure regionali e lettura dei PDF di accreditamento.
+- **Operatività** — Scansioni QR per movimentazioni e registro di marcia, pianificazione assistita dei corsi, monitoraggio ambientale e segnalazioni territoriali da rivalutare.
+- **Comunicazioni** — Chat, Web Push, automazioni avanzate, registro degli invii, webhook e API esterne.
+- **Interfaccia** — Uso offline, viste salvate, operazioni massive, verifiche WCAG 2.2 AA, guida integrata e relazione annuale personalizzabile.
+- **Amministrazione** — Autenticazione a due fattori, cestino, cifratura di allegati e backup, destinazioni cloud e ripristino selettivo.
