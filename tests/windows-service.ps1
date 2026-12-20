@@ -10,27 +10,57 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 $postgres = (Get-Service -Name 'postgresql-x64-*' | Select-Object -First 1).Name
 Set-Service -Name $postgres -StartupType Manual
 Start-Service -Name $postgres
-$password = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
-$env:PGPASSWORD = 'root'
-"CREATE ROLE civix LOGIN PASSWORD '$password'; CREATE DATABASE civix OWNER civix;" |
-    & "$env:PGBIN\psql.exe" -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1
-Remove-Item Env:PGPASSWORD
+$admin = ConvertTo-SecureString 'root' -AsPlainText -Force
+
+function Invoke-TestPostgres([string] $Sql) {
+    $env:PGPASSWORD = [Net.NetworkCredential]::new('', $admin).Password
+    try {
+        & "$env:PGBIN\psql.exe" -X -w -qAt -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c $Sql
+        if ($LASTEXITCODE) { throw 'PostgreSQL test query failed.' }
+    } finally {
+        Remove-Item Env:PGPASSWORD
+    }
+}
 
 $package = Join-Path $env:RUNNER_TEMP 'Civix package'
 Expand-Archive -LiteralPath 'artifacts/Civix-win-x64.zip' -DestinationPath $package
-$connection = ConvertTo-SecureString "Host=127.0.0.1;Database=civix;Username=civix;Password=$password" -AsPlainText -Force
 $env:TEST_URL = 'http://127.0.0.1:18080'
 $env:TEST_ARCHIVE = Join-Path $env:RUNNER_TEMP 'civix-test.json'
 $data = Join-Path $env:ProgramData 'Civix'
 $config = Join-Path $data 'service.json'
 
 try {
-    & "$package\Install-Civix.ps1" -ConnectionString $connection -Port 18080 -DatabaseService $postgres
+    # Refuse a name collision without changing the existing role or creating a service.
+    Invoke-TestPostgres 'CREATE ROLE civix NOLOGIN'
+    try {
+        & "$package\Install-Civix.ps1" -PostgresPassword $admin -Port 18080 -DatabaseService $postgres
+        throw 'Installer accepted an existing role.'
+    } catch {
+        if ($_.Exception.Message -notlike 'Ruolo o database civix*') { throw }
+    }
+    if ((Test-Path -LiteralPath $data) -or (Get-Service Civix -ErrorAction SilentlyContinue) -or
+        (Invoke-TestPostgres "SELECT rolcanlogin FROM pg_roles WHERE rolname='civix'") -ne 'f' -or
+        (Invoke-TestPostgres "SELECT count(*) FROM pg_database WHERE datname='civix'") -ne '0') {
+        throw 'Installer modified a conflicting installation.'
+    }
+    Invoke-TestPostgres 'DROP ROLE civix'
+
+    & "$package\Install-Civix.ps1" -PostgresPassword $admin -Port 18080 -DatabaseService $postgres
+    $role = Invoke-TestPostgres @'
+SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
+FROM pg_roles JOIN pg_database ON datdba = pg_roles.oid
+WHERE datname='civix' AND rolname='civix'
+'@
+    if ($role -ne 't') { throw 'Incorrect owner or privileges for civix.' }
     $service = Get-CimInstance Win32_Service -Filter "Name='Civix'"
     if ($service.StartName -ne 'NT SERVICE\Civix' -or $service.StartMode -ne 'Auto') {
         throw 'Unexpected service identity or startup mode.'
     }
     $settings = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
+    if ($settings.ConnectionStrings.Civix -notmatch 'Username=civix(;|$)' -or
+        $settings.ConnectionStrings.Civix -match 'Password=root(;|$)') {
+        throw 'Service configuration should only use the dedicated application login.'
+    }
     $env:CIVIX_SETUP_TOKEN = $settings.Setup.Token
     node tests/smoke.mjs new
     if ($LASTEXITCODE -ne 0) { throw 'First start failed.' }

@@ -36,7 +36,7 @@ In una piccola associazione, una sola persona può seguire l’intera organizzaz
 
 ## Installazione come servizio Windows
 
-Su Windows x64 puoi installare Civix come servizio ad avvio automatico, con PostgreSQL locale o remoto. Il pacchetto ZIP include il runtime .NET e lo script PowerShell. Consulta la [guida Windows](windows/README.md) per preparare il pacchetto, installarlo, aggiornarlo e rimuoverlo.
+Su Windows x64 puoi installare Civix come servizio ad avvio automatico. Con PostgreSQL locale già attivo, lo script PowerShell chiede la password di `postgres` e crea automaticamente il database e l’utente `civix`. Puoi anche usare un database esistente o remoto. Consulta la [guida Windows](windows/README.md) per preparare il pacchetto con il runtime .NET incluso, installarlo, aggiornarlo e rimuoverlo.
 
 ## Installazione su Linux AMD64 e ARM64
 

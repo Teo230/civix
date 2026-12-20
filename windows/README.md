@@ -1,6 +1,6 @@
 # Civix come servizio Windows
 
-Il pacchetto x64 include ASP.NET Core e .NET 10. Servono Windows x64, PowerShell 7.3 o successivo (`pwsh`) e un database PostgreSQL raggiungibile. Il servizio funziona senza Docker e IIS. Per il primo avvio usa dati fittizi.
+Il pacchetto x64 include ASP.NET Core, .NET 10 e il driver PostgreSQL. Servono Windows x64, PowerShell 7.3 o successivo (`pwsh`) e un server PostgreSQL in esecuzione. Il servizio funziona senza Docker e IIS. Per il primo avvio usa dati fittizi.
 
 ## Preparare il pacchetto dai sorgenti
 
@@ -14,14 +14,14 @@ Trovi `Civix-win-x64.zip` in `artifacts`. Contiene la cartella `app`, i sorgenti
 
 ## Installazione
 
-1. Crea in PostgreSQL un database dedicato e un ruolo di accesso che ne sia proprietario. Il ruolo deve poter creare e modificare lo schema. Puoi usare PostgreSQL locale o remoto. Verifica che il database sia raggiungibile prima di proseguire.
+1. Per una nuova installazione verifica che PostgreSQL locale sia attivo e che l’utente `postgres` possa creare ruoli e database. Lo script si collega a `127.0.0.1:5432` sul database di manutenzione `postgres`. Non occorre preparare il database Civix né installare `psql`.
 2. Estrai lo ZIP in una cartella temporanea. Apri **PowerShell 7 come amministratore**, entra nella cartella estratta ed esegui
 
 ```powershell
 .\Install-Civix.ps1
 ```
 
-3. Alla richiesta inserisci la stringa di connessione Npgsql. Il testo rimane nascosto. Un esempio da adattare è `Host=127.0.0.1;Port=5432;Database=civix;Username=civix;Password=PASSWORD_DA_SOSTITUIRE`. Lo script conserva la stringa in chiaro in `%ProgramData%\Civix\service.json`, leggibile da amministratori, SYSTEM e servizio. Proteggi anche le copie del file.
+3. Inserisci la password di `postgres` alla richiesta con input nascosto. Lo script crea l’utente PostgreSQL `civix` con una password casuale e il database `civix` di sua proprietà. Il servizio usa questo nuovo account senza privilegi di superutente. Se uno dei nomi è già occupato, lo script si ferma senza sovrascrivere dati o cambiare password. In tal caso verifica l’istanza scelta o segui la procedura per un database esistente.
 4. Per vedere solo il codice iniziale nella console amministrativa esegui
 
 ```powershell
@@ -38,7 +38,28 @@ $settings | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $config
 Restart-Service -Name Civix
 ```
 
-Per una porta diversa o per attendere un servizio PostgreSQL locale, usa ad esempio `.\Install-Civix.ps1 -Port 8090 -DatabaseService postgresql-x64-17` al posto del comando del punto 2. Trova il nome effettivo con `Get-Service -Name 'postgresql*'`. Il parametro è facoltativo. Con un database remoto omettilo.
+La password di `postgres` serve solo durante la creazione. Lo script salva la stringa di connessione dell’utente dedicato in chiaro in `%ProgramData%\Civix\service.json`, leggibile da amministratori, SYSTEM e servizio. Proteggi anche le copie del file.
+
+### Porte e dipendenza dal servizio PostgreSQL
+
+Per far attendere a Civix l’avvio di PostgreSQL a ogni riavvio di Windows, specifica il nome del servizio locale. Puoi identificarlo con `Get-Service -Name 'postgresql*'`. Per esempio con PostgreSQL 19 esegui al punto 2
+
+```powershell
+.\Install-Civix.ps1 -DatabaseService postgresql-x64-19
+```
+
+Il parametro `-PostgresPort` cambia la porta di PostgreSQL. Il parametro `-Port` cambia la porta web di Civix. Per le installazioni automatiche puoi passare la password di `postgres` come `SecureString` con `-PostgresPassword`.
+
+### Database esistente o remoto
+
+Per usare un database già predisposto, esegui questi comandi al posto dei punti 2 e 3. Inserisci una stringa Npgsql per un utente dedicato con i permessi necessari alle migrazioni, ad esempio `Host=127.0.0.1;Port=5432;Database=civix;Username=civix;Password=PASSWORD_DA_SOSTITUIRE`.
+
+```powershell
+$connection = Read-Host 'Stringa di connessione Npgsql' -AsSecureString
+.\Install-Civix.ps1 -ConnectionString $connection
+```
+
+Questa modalità salta la creazione del ruolo e del database. Le migrazioni di Civix si applicano comunque all’avvio. Per un server remoto ometti `-DatabaseService`.
 
 ## Gestione
 
@@ -68,4 +89,4 @@ I binari, la configurazione, il database, gli allegati e le chiavi restano sul s
 
 ## Collaudo
 
-Il job `windows-service` di GitHub Actions esegue `tests/windows-service.ps1` su una macchina Windows temporanea. Controlla la creazione del servizio, il primo avvio, il riavvio senza codice, la persistenza e l’accesso dal browser. Il test usa un database dedicato e rimuove il servizio alla fine.
+Il job `windows-service` di GitHub Actions esegue `tests/windows-service.ps1` su una macchina Windows temporanea. Controlla il rifiuto di un ruolo preesistente, la creazione del database, il proprietario e i privilegi dell’utente. Verifica anche il primo avvio, il riavvio senza codice, la persistenza e l’accesso dal browser. Il test usa un database dedicato e rimuove il servizio alla fine.

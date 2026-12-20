@@ -1,9 +1,14 @@
 #Requires -Version 7.3
 #Requires -RunAsAdministrator
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Automatic')]
 param(
     [ValidateRange(1, 65535)] [int] $Port = 8080,
     [string] $DatabaseService,
+    [Parameter(ParameterSetName = 'Automatic')]
+    [ValidateRange(1, 65535)] [int] $PostgresPort = 5432,
+    [Parameter(ParameterSetName = 'Automatic')]
+    [securestring] $PostgresPassword,
+    [Parameter(Mandatory, ParameterSetName = 'Existing')]
     [securestring] $ConnectionString
 )
 
@@ -31,15 +36,64 @@ if ($DatabaseService) {
         throw 'Specifica il nome esatto di un servizio PostgreSQL abilitato.'
     }
 }
-if (-not $ConnectionString) {
-    $ConnectionString = Read-Host 'Stringa di connessione PostgreSQL (Npgsql)' -AsSecureString
-}
-if ($ConnectionString.Length -eq 0) { throw 'Stringa di connessione mancante.' }
+function New-CivixDatabase {
+    if (-not $PostgresPassword) {
+        $PostgresPassword = Read-Host "Password di postgres su 127.0.0.1:$PostgresPort" -AsSecureString
+    }
+    if ($PostgresPassword.Length -eq 0) { throw 'Password di postgres mancante.' }
 
-# Reserve the directory and restrict it before writing any secrets.
+    # Use private pipes, never arguments or inherited environment variables, for credentials.
+    $process = [Diagnostics.Process]::new()
+    try {
+        $process.StartInfo.FileName = Join-Path $source 'Civix.Web.exe'
+        $process.StartInfo.ArgumentList.Add('--provision-postgres')
+        $process.StartInfo.ArgumentList.Add($PostgresPort.ToString())
+        $process.StartInfo.UseShellExecute = $false
+        $process.StartInfo.RedirectStandardInput = $true
+        $process.StartInfo.StandardInputEncoding = [Text.UTF8Encoding]::new($false)
+        $process.StartInfo.RedirectStandardOutput = $true
+        $null = $process.Start()
+        $process.StandardInput.Write([Net.NetworkCredential]::new('', $PostgresPassword).Password)
+        $process.StandardInput.Close()
+        $result = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        switch ($process.ExitCode) {
+            0 { return ConvertTo-SecureString $result -AsPlainText -Force }
+            2 { throw 'Ruolo o database civix già presente. Verifica PostgreSQL o usa -ConnectionString per un database esistente.' }
+            3 { throw 'Password di postgres errata. Riprova con la password corretta.' }
+            5 { throw "PostgreSQL non raggiungibile su 127.0.0.1:$PostgresPort. Controlla il servizio e la porta." }
+            default { throw 'Creazione del database non riuscita. Controlla il registro PostgreSQL e i permessi di postgres.' }
+        }
+    }
+    finally {
+        $process.Dispose()
+        $result = $null
+    }
+}
+
+# Reserve a protected location for the generated password before provisioning.
 New-Item -ItemType Directory -Path $data | Out-Null
-& icacls.exe $data '/inheritance:r' '/grant:r' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
-if ($LASTEXITCODE -ne 0) { throw 'Impossibile proteggere la cartella dati.' }
+try {
+    & icacls.exe $data '/inheritance:r' '/grant:r' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+    if ($LASTEXITCODE -ne 0) { throw 'Impossibile proteggere la cartella dati.' }
+    if ($PSCmdlet.ParameterSetName -eq 'Automatic') {
+        $ConnectionString = New-CivixDatabase
+        $PostgresPassword = $null
+        Write-Host 'Creati il database civix e il ruolo civix.'
+    }
+    if ($ConnectionString.Length -eq 0) { throw 'Stringa di connessione mancante.' }
+}
+catch {
+    # Remove only the new, still empty directory so a corrected password can be retried.
+    [IO.Directory]::Delete($data, $false)
+    throw
+}
+@{
+    Urls = $url
+    ConnectionStrings = @{ Civix = [Net.NetworkCredential]::new('', $ConnectionString).Password }
+    Setup = @{ Token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
+    Logging = @{ EventLog = @{ LogLevel = @{ Default = 'Warning'; 'Civix.Web' = 'Information' } } }
+} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Copy-Item -LiteralPath $source -Destination $app -Recurse
 if (-not [Diagnostics.EventLog]::SourceExists('Civix')) {
     [Diagnostics.EventLog]::CreateEventSource('Civix', 'Application')
@@ -59,12 +113,6 @@ foreach ($name in 'files', 'keys') {
     & icacls.exe $folder.FullName '/grant:r' "$($account):(OI)(CI)M"
     if ($LASTEXITCODE -ne 0) { throw "Impossibile assegnare i permessi per $name." }
 }
-@{
-    Urls = $url
-    ConnectionStrings = @{ Civix = [Net.NetworkCredential]::new('', $ConnectionString).Password }
-    Setup = @{ Token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
-    Logging = @{ EventLog = @{ LogLevel = @{ Default = 'Warning'; 'Civix.Web' = 'Information' } } }
-} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 
 & sc.exe config Civix start= delayed-auto
 if ($LASTEXITCODE -ne 0) { throw "Impossibile configurare l'avvio automatico." }

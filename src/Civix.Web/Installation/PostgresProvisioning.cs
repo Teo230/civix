@@ -1,0 +1,82 @@
+using System.Text;
+using Npgsql;
+
+namespace Civix.Web.Installation;
+
+// Local installer mode only. Neither credential belongs in command-line arguments.
+internal static class PostgresProvisioning
+{
+    public static async Task<int> RunAsync(string port)
+    {
+        if (!Console.IsInputRedirected || !Console.IsOutputRedirected ||
+            !ushort.TryParse(port, out var number) || number == 0)
+            return 1;
+
+        Console.InputEncoding = Encoding.UTF8;
+        var admin = new NpgsqlConnectionStringBuilder
+        {
+            Host = "127.0.0.1", Port = number, Database = "postgres", Username = "postgres",
+            Password = await Console.In.ReadToEndAsync(), Pooling = false, Timeout = 10,
+            SearchPath = "pg_catalog"
+        };
+        if (string.IsNullOrEmpty(admin.Password)) return 1;
+
+        try
+        {
+            await using var db = new NpgsqlConnection(admin.ConnectionString);
+            await db.OpenAsync();
+            await using var check = new NpgsqlCommand("""
+                SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'civix')
+                    OR EXISTS (SELECT FROM pg_database WHERE datname = 'civix')
+                """, db);
+            if (await check.ExecuteScalarAsync() is true) return 2;
+
+            // Generate the secret inside PostgreSQL so it never appears in client SQL or command logs.
+            await using var createRole = new NpgsqlCommand("""
+                CREATE FUNCTION pg_temp.create_civix_role() RETURNS text LANGUAGE plpgsql AS $$
+                DECLARE
+                    secret text := gen_random_uuid()::text || gen_random_uuid()::text;
+                BEGIN
+                    EXECUTE format('CREATE ROLE civix LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD %L', secret);
+                    RETURN secret;
+                END
+                $$;
+                SELECT pg_temp.create_civix_role()
+                """, db);
+            var password = (string)(await createRole.ExecuteScalarAsync())!;
+
+            // CREATE DATABASE must run outside a transaction. Only undo our own newly created role.
+            try
+            {
+                await using var createDatabase = new NpgsqlCommand("CREATE DATABASE civix OWNER civix", db);
+                await createDatabase.ExecuteNonQueryAsync();
+            }
+            catch (PostgresException)
+            {
+                await using var rollback = new NpgsqlCommand("DROP ROLE civix", db);
+                await rollback.ExecuteNonQueryAsync();
+                throw;
+            }
+
+            var app = new NpgsqlConnectionStringBuilder
+            {
+                Host = admin.Host, Port = number, Database = "civix", Username = "civix", Password = password
+            };
+            Console.Write(app.ConnectionString);
+            return 0;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidPassword)
+        {
+            return 3;
+        }
+        catch (PostgresException ex)
+        {
+            Console.Error.WriteLine($"PostgreSQL SQLSTATE {ex.SqlState}");
+            return 4;
+        }
+        catch (Exception ex) when (ex is NpgsqlException or TimeoutException)
+        {
+            return 5;
+        }
+    }
+}

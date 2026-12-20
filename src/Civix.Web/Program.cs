@@ -11,6 +11,12 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Logging.EventLog;
 using Npgsql;
 
+if (args is ["--provision-postgres", var port])
+{
+    Environment.ExitCode = await PostgresProvisioning.RunAsync(port);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
