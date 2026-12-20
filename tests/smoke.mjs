@@ -17,6 +17,8 @@ const context = await chromium.launchPersistentContext('', {
 });
 try {
     const page = await context.newPage();
+    page.on('pageerror', error => console.error(error.message));
+    page.on('requestfailed', request => console.warn(request.url(), request.failure()?.errorText));
     page.setDefaultTimeout(15000);
     const input = key => page.locator('[name="' + key + '"]');
     const click = text => page.getByRole('button', { name: text }).click();
@@ -25,7 +27,6 @@ try {
         const response = page.waitForResponse(r => r.url().endsWith(path));
         await page.locator('form.sheet button[type=submit], form.sheet button:not([type])').click();
         assert.equal((await response).status(), 302);
-        await page.waitForLoadState('domcontentloaded');
     };
     async function setup(code, backup) {
         if (backup) {

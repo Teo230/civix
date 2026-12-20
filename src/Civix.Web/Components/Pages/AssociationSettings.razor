@@ -1,6 +1,6 @@
 @page "/associazione"
 @attribute [Authorize(Policy = "admin")]
-@inject CivixDb Database
+@inject IDbContextFactory<CivixDb> Factory
 <PageTitle>Associazione · Civix</PageTitle>
 <div class="subheader">Amministrazione</div>
 <h1>Associazione</h1>
@@ -33,6 +33,9 @@
     [CascadingParameter] private Association? Brand { get; set; }
     [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
     private string[] roles = [];
-    protected override async Task OnInitializedAsync() =>
-        roles = await Database.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        roles = await db.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync();
+    }
 }

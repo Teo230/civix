@@ -1,4 +1,4 @@
-@inject CivixDb Database
+@inject IDbContextFactory<CivixDb> Factory
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -36,7 +36,8 @@
     private bool loaded;
     protected override async Task OnInitializedAsync()
     {
-        association = await Database.Associations.AsNoTracking().SingleOrDefaultAsync();
+        await using var db = await Factory.CreateDbContextAsync();
+        association = await db.Associations.AsNoTracking().SingleOrDefaultAsync();
         loaded = true;
     }
 }
