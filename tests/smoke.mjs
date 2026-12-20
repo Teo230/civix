@@ -3,11 +3,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const stage = process.argv[2];
-assert(['new', 'restart', 'restore', 'env'].includes(stage));
+assert(['new', 'restart', 'restore'].includes(stage));
 const url = process.env.TEST_URL || 'http://127.0.0.1:8080';
 const archive = process.env.TEST_ARCHIVE;
-const token = process.env.CIVIX_SETUP_TOKEN;
-const email = 'admin@example.test';
+const token = process.env.TEST_SETUP_CODE ?? '';
+const email = stage === 'restore' ? 'other@example.test' : 'admin@example.test';
 const password = 'Test-only-020!';
 const name = 'Gruppo Civix Test';
 const logo = await readFile(new URL('../src/Civix.Web/wwwroot/civix-192.png', import.meta.url));
@@ -27,19 +27,17 @@ try {
         await page.locator('form.sheet button[type=submit], form.sheet button:not([type])').click();
         assert.equal((await response).status(), 302);
     };
-    async function setup(code, backup) {
-        if (backup) {
-            await input('mode').filter({ visible: true }).last().check();
-            await input('backup').setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer: backup });
-        }
+    async function setup(code) {
+        assert.equal(await input('backup').count(), 0);
         await input('token').fill(code);
         await click('Continua');
         await input('email').fill(email);
         await input('password').fill(password);
-        if (!backup) {
-            await click('Continua');
-            await input('name').fill(name);
-            await click('Continua');
+        await click('Continua');
+        await input('name').fill(name);
+        if (stage === 'restore') await input('roles').fill('Provvisorio');
+        await click('Continua');
+        if (stage === 'new') {
             await input('heading').fill('Unità di prova');
             for (const key of ['logo', 'icon'])
                 await input(key).setInputFiles({ name: key + '.png', mimeType: 'image/png', buffer: logo });
@@ -55,15 +53,13 @@ try {
     const post = await context.request.post('/azioni/configura', { form: { token } });
     assert.equal(post.status(), 400);
 
-    if (stage === 'new') {
+    const anonymous = await context.request.post('/azioni/ripristina', { maxRedirects: 0 });
+    assert([302, 401, 403].includes(anonymous.status()));
+    if (stage !== 'restart') {
+        assert.equal(token.length, 64);
         await setup('incorrect');
         await visible('Codice di installazione errato.');
         await setup(token);
-    }
-    if (stage === 'restore') {
-        await setup(token, Buffer.from('{"Version":2}'));
-        await page.getByRole('alert').waitFor();
-        await setup(token, await readFile(archive));
     }
     await visible('Accedi a Civix');
     const csrf = await input('__RequestVerificationToken').inputValue();
@@ -85,6 +81,20 @@ try {
     assert.equal(await page.locator('#sidebar').isVisible(), false);
     await page.locator('#toggle').click();
     await page.locator('#sidebar').getByText('Associazione').click();
+    if (stage === 'restore') {
+        await visible('Provvisorio');
+        const restore = async buffer => {
+            await input('backup').setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer });
+            await input('confirm').check();
+            await click('Ripristina configurazione');
+        };
+        await restore(Buffer.from('{"Version":2}'));
+        await page.getByText(/Ripristino annullato/).waitFor();
+        await visible('Provvisorio');
+        await restore(await readFile(archive));
+        await visible('Configurazione ripristinata.');
+        assert.equal(await page.getByText('Provvisorio').count(), 0);
+    }
     await visible('Volontario');
     if (stage === 'new') {
         await input('heading').fill('Nucleo di prova');
@@ -92,10 +102,8 @@ try {
         await submit('/azioni/identita');
         await visible('Modifiche salvate.');
     }
-    if (stage !== 'env') {
-        await visible('Nucleo di prova');
-        assert.equal(await input('color').inputValue(), '#206040');
-    }
+    await visible('Nucleo di prova');
+    assert.equal(await input('color').inputValue(), '#206040');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.locator('#theme').selectOption('dark');
     await page.locator('.mobile-nav summary').click();
@@ -131,32 +139,38 @@ try {
             await cdp.send('PWA.uninstall', { manifestId });
         }
     }
-    if (stage !== 'env') {
-        const image = await context.request.get(await page.locator('.identity img').getAttribute('src'));
-        assert.deepEqual(await image.body(), logo);
-        const snapshot = await (await context.request.get('/configurazione.json')).json();
-        assert.equal(snapshot.Brand.Name, name);
-        assert.equal(snapshot.Brand.Logo, logo.toString('base64'));
-        assert(!JSON.stringify(snapshot).includes(password));
-        if (stage === 'new') {
-            await writeFile(archive, JSON.stringify(snapshot));
+    const image = await context.request.get(await page.locator('.identity img').getAttribute('src'));
+    assert.deepEqual(await image.body(), logo);
+    const snapshot = await (await context.request.get('/configurazione.json')).json();
+    assert.equal(snapshot.Brand.Name, name);
+    assert.equal(snapshot.Brand.Logo, logo.toString('base64'));
+    assert(!JSON.stringify(snapshot).includes(password));
+    if (stage === 'new') {
+        await writeFile(archive, JSON.stringify(snapshot));
+    } else {
+        const original = JSON.parse(await readFile(archive, 'utf8'));
+        assert.deepEqual(snapshot.Brand, original.Brand);
+        assert.deepEqual(snapshot.Roles.sort(), original.Roles.sort());
+        assert.equal(snapshot.Schedule.IntervalMinutes, original.Schedule.IntervalMinutes);
+        if (Date.parse(original.Schedule.NextRunUtc) > Date.now()) {
+            assert.equal(snapshot.Schedule.NextRunUtc, original.Schedule.NextRunUtc);
         } else {
-            const original = JSON.parse(await readFile(archive, 'utf8'));
-            assert.deepEqual(snapshot.Brand, original.Brand);
-            assert.deepEqual(snapshot.Roles.sort(), original.Roles.sort());
-            assert.equal(snapshot.Schedule.IntervalMinutes, original.Schedule.IntervalMinutes);
-            if (Date.parse(original.Schedule.NextRunUtc) > Date.now()) {
-                assert.equal(snapshot.Schedule.NextRunUtc, original.Schedule.NextRunUtc);
-            } else {
-                assert(Date.parse(snapshot.Schedule.LastRunUtc) >= Date.parse(original.Schedule.NextRunUtc));
-                assert.equal(snapshot.Schedule.Succeeded, true);
-            }
+            assert(Date.parse(snapshot.Schedule.LastRunUtc) >= Date.parse(original.Schedule.NextRunUtc));
+            assert.equal(snapshot.Schedule.Succeeded, true);
         }
     }
     await page.locator('.mobile-nav').getByText('Moduli').click();
     await visible('Panoramica dei moduli');
     await click('Esci');
     await visible('Accedi a Civix');
+    if (stage === 'restore') {
+        await input('email').fill(email);
+        await input('password').fill(password);
+        await submit('/azioni/accedi');
+        await page.getByRole('heading', { name, exact: true }).waitFor();
+        await click('Esci');
+        await visible('Accedi a Civix');
+    }
     await context.setOffline(true);
     await page.reload();
     await page.getByText(/Civix richiede una connessione/).waitFor();

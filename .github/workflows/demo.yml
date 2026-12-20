@@ -39,7 +39,6 @@ jobs:
         run: |
           export CIVIX_DB_PASSWORD=$(openssl rand -hex 32)
           echo "CIVIX_DB_PASSWORD=$CIVIX_DB_PASSWORD" >> "$GITHUB_ENV"
-          echo "CIVIX_SETUP_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           version="sha-${GITHUB_SHA:0:12}"
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
             [[ "$GITHUB_REF_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
@@ -59,7 +58,7 @@ jobs:
         run: |
           url=http://127.0.0.1:8080
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$url/" -o /tmp/home.html
-          grep -q 'Come vuoi iniziare?' /tmp/home.html
+          grep -q 'id="wizard"' /tmp/home.html
           grep -q 'href="sorgenti"' /tmp/home.html
           curl -fsS "$url/sorgenti" -o "$RUNNER_TEMP/served.zip"
           cmp "$RUNNER_TEMP/civix-source.zip" "$RUNNER_TEMP/served.zip"
@@ -134,12 +133,18 @@ jobs:
             docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$version"
             docker --config "$anonymous" pull "$IMAGE:latest"
           fi
-      - name: Publish and verify Compose, source and license notices
+      - name: Download the tested Windows installer
+        if: github.event_name == 'push' || github.event_name == 'release'
+        uses: actions/download-artifact@v5
+        with:
+          name: Civix-win-x64
+          path: ${{ runner.temp }}
+      - name: Publish and verify Windows, Compose, source and license notices
         if: github.event_name == 'push' || github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=("$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/civix-source.zip" LICENSE THIRD-PARTY-NOTICES.md)
+          files=("$RUNNER_TEMP/Civix-win-x64.zip" "$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/civix-source.zip" LICENSE THIRD-PARTY-NOTICES.md)
           gh release upload "$CIVIX_VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           for file in "${files[@]}"; do
             curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \

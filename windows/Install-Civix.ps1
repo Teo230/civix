@@ -91,7 +91,6 @@ catch {
 @{
     Urls = $url
     ConnectionStrings = @{ Civix = [Net.NetworkCredential]::new('', $ConnectionString).Password }
-    Setup = @{ Token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
     Logging = @{ EventLog = @{ LogLevel = @{ Default = 'Warning'; 'Civix.Web' = 'Information' } } }
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Copy-Item -LiteralPath $source -Destination $app -Recurse
@@ -122,7 +121,7 @@ for ($i = 0; $i -lt 60; $i++) {
     try {
         $response = Invoke-WebRequest -Uri "$url/licenza" -TimeoutSec 3 -NoProxy
         if ($response.Content -match 'GNU AFFERO GENERAL PUBLIC LICENSE') {
-            Write-Host "Civix attivo su $url. Il codice di primo avvio è in Setup.Token nel file $settings."
+            Write-Host "Civix attivo su $url. Per il primo avvio leggi $data\files\audit\setup.log."
             return
         }
     } catch [System.Net.Http.HttpRequestException], [System.Threading.Tasks.TaskCanceledException] { }

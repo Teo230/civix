@@ -29,49 +29,35 @@ public sealed record Snapshot(int Version, Branding Brand, string[] Roles, Sched
             .Prepend(Role.Admin).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), new Schedule());
 }
 
-public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher<Account> hasher, ServiceLog log)
+public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher<Account> hasher, ServiceLog log, SetupAudit audit)
 {
     public const string DefaultRoles = "Coordinatore, Volontario";
 
-    public async Task InitializeAsync(IConfiguration config, CancellationToken cancellationToken)
+    public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await db.Database.MigrateAsync(cancellationToken);
         files.Probe();
         log.Write("Schema PostgreSQL e archivio verificati");
-        if (await db.Associations.AnyAsync(cancellationToken)) return;
+        audit.Initialize(await db.Associations.AnyAsync(cancellationToken));
+    }
 
-        var setup = config.GetSection("Setup");
-        if (string.IsNullOrEmpty(setup["Email"]) && string.IsNullOrEmpty(setup["Password"])
-            && string.IsNullOrEmpty(setup["Name"]) && string.IsNullOrEmpty(setup["Restore"]))
-        {
-            if (setup["Token"] is not { Length: >= 24 })
-                throw new InvalidOperationException("Set Setup__Token (at least 24 characters) or supply installation settings.");
-            return;
-        }
-
-        Snapshot snapshot;
-        if (setup["Restore"] is { Length: > 0 } path)
-        {
-            if (new FileInfo(path).Length > Snapshot.Limit) throw new InvalidDataException();
-            snapshot = Snapshot.Read(await File.ReadAllBytesAsync(path, cancellationToken));
-        }
-        else
-        {
-            snapshot = Snapshot.New(new Branding(setup["Name"] ?? "", setup["Heading"] ?? "",
-                setup["Color"] ?? "#1557a0", null, null), setup["Roles"] ?? DefaultRoles);
-        }
-        await CreateAsync(snapshot, setup["Email"] ?? "", setup["Password"] ?? "");
+    private static void Validate(Snapshot snapshot)
+    {
+        if (snapshot.Roles.Length is < 1 or > 24 || !snapshot.Roles.Contains(Role.Admin) ||
+            snapshot.Roles.Any(r => string.IsNullOrWhiteSpace(r) || r.Length > 50 || r != r.Trim() || r.Contains('\0')) ||
+            snapshot.Roles.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.Roles.Length ||
+            snapshot.Schedule.IntervalMinutes is < 1 or > 1440 ||
+            snapshot.Schedule.NextRunUtc.Kind != DateTimeKind.Utc ||
+            snapshot.Schedule.LastRunUtc is { Kind: not DateTimeKind.Utc })
+            throw new InvalidDataException();
     }
 
     public async Task CreateAsync(Snapshot snapshot, string email, string password)
     {
+        Validate(snapshot);
         email = email.Trim().ToLowerInvariant();
         if (email.Length > 254 || !new EmailAddressAttribute().IsValid(email) ||
-            password.Length is < 12 or > 128 || string.IsNullOrWhiteSpace(password) ||
-            snapshot.Roles.Length is < 1 or > 24 || !snapshot.Roles.Contains(Role.Admin) ||
-            snapshot.Roles.Any(r => string.IsNullOrWhiteSpace(r) || r.Length > 50) ||
-            snapshot.Roles.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.Roles.Length ||
-            snapshot.Schedule.IntervalMinutes is < 1 or > 1440)
+            password.Length is < 12 or > 128 || string.IsNullOrWhiteSpace(password))
             throw new InvalidDataException();
 
         db.Roles.AddRange(snapshot.Roles.Select(name => new Role { Name = name }));
@@ -83,10 +69,32 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
         db.Associations.Add(association);
         // All rows, including the singleton key, commit in one SaveChanges transaction.
         await SaveAsync(association, snapshot.Brand);
+        audit.Complete();
         log.Write("Configurazione iniziale completata");
     }
 
-    public async Task SaveAsync(Association association, Branding brand)
+    public async Task RestoreAsync(Snapshot snapshot)
+    {
+        Validate(snapshot);
+        var association = await db.Associations.SingleAsync();
+        var roles = await db.Roles.ToListAsync();
+        var removed = roles.Where(r => !snapshot.Roles.Contains(r.Name)).ToArray();
+        var removedNames = removed.Select(r => r.Name).ToArray();
+        if (removed.Length > 0 && await db.Accounts.AnyAsync(a => removedNames.Contains(a.RoleName)))
+            throw new InvalidDataException();
+
+        db.Roles.RemoveRange(removed);
+        foreach (var name in snapshot.Roles.Except(roles.Select(r => r.Name)))
+            db.Roles.Add(new Role { Name = name });
+
+        var schedule = await db.Schedules.SingleAsync();
+        db.Entry(schedule).CurrentValues.SetValues(snapshot.Schedule);
+        // Persist roles, schedule and branding together. Accounts are never imported or replaced.
+        await SaveAsync(association, snapshot.Brand, restoring: true);
+        log.Write("Configurazione ripristinata dall’amministratore");
+    }
+
+    public async Task SaveAsync(Association association, Branding brand, bool restoring = false)
     {
         if (string.IsNullOrWhiteSpace(brand.Name) || brand.Name.Length > 100 ||
             brand.Heading is not { Length: <= 140 } || brand.Color is null ||
@@ -100,16 +108,21 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
         var replaced = new List<Guid>();
         async Task<Guid?> ReplaceAsync(string name, Guid? previous, byte[]? data)
         {
-            if (data is null) return previous;
-            var file = await files.WriteAsync(name, data);
-            added.Add(file.Id);
-            db.Attachments.Add(file);
+            if (data is null && !restoring) return previous;
+            Guid? next = null;
+            if (data is not null)
+            {
+                var file = await files.WriteAsync(name, data);
+                added.Add(file.Id);
+                db.Attachments.Add(file);
+                next = file.Id;
+            }
             if (previous is Guid id)
             {
                 db.Attachments.Remove(await db.Attachments.SingleAsync(f => f.Id == id));
                 replaced.Add(id);
             }
-            return file.Id;
+            return next;
         }
 
         try
@@ -118,7 +131,7 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
             association.IconId = await ReplaceAsync("favicon.png", association.IconId, brand.Icon);
             await db.SaveChangesAsync();
         }
-        catch (Exception ex) when (ex is InvalidDataException or DbUpdateException)
+        catch
         {
             foreach (var id in added) files.Delete(id);
             throw;

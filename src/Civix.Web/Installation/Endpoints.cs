@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Civix.Web.Operations;
 using Civix.Web.Persistence;
@@ -43,6 +41,22 @@ public static class Endpoints
             catch (InvalidDataException) { return Results.Redirect("/associazione?esito=errore"); }
         }).RequireAuthorization("admin");
 
+        forms.MapPost("/ripristina", async (HttpRequest request, Installer installer) =>
+        {
+            try
+            {
+                var form = await request.ReadFormAsync();
+                if (form["confirm"] != "yes") throw new InvalidDataException();
+                var data = await UploadAsync(form, "backup", Snapshot.Limit) ?? throw new InvalidDataException();
+                await installer.RestoreAsync(Snapshot.Read(data));
+                return Results.Redirect("/associazione?esito=ripristinato");
+            }
+            catch (Exception ex) when (ex is InvalidDataException or DbUpdateException)
+            {
+                return Results.Redirect("/associazione?esito=archivio");
+            }
+        }).RequireAuthorization("admin");
+
         app.MapGet("/configurazione.json", async (Installer installer) =>
             Results.File(JsonSerializer.SerializeToUtf8Bytes(await installer.ExportAsync()),
                 "application/json", "civix-0.2.0.json")).RequireAuthorization("admin");
@@ -55,25 +69,18 @@ public static class Endpoints
         });
     }
 
-    private static async Task<IResult> ConfigureAsync(HttpRequest request, IConfiguration config,
+    private static async Task<IResult> ConfigureAsync(HttpRequest request, SetupAudit audit,
         CivixDb db, Installer installer)
     {
         if (await db.Associations.AnyAsync()) return Results.Conflict();
         var form = await request.ReadFormAsync();
-        if (config["Setup:Token"] is not { Length: >= 24 } token ||
-            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token),
-                Encoding.UTF8.GetBytes(form["token"].ToString())))
+        if (!audit.Accepts(form["token"].ToString()))
             return Results.Redirect("/?esito=codice");
 
         try
         {
-            var snapshot = form["mode"].ToString() switch
-            {
-                "new" => Snapshot.New(await BrandAsync(form), form["roles"].ToString()),
-                "restore" => Snapshot.Read(await UploadAsync(form, "backup", Snapshot.Limit)
-                    ?? throw new InvalidDataException()),
-                _ => throw new InvalidDataException()
-            };
+            if (form.ContainsKey("mode") || form.Files.GetFile("backup") != null) return Results.BadRequest();
+            var snapshot = Snapshot.New(await BrandAsync(form), form["roles"].ToString());
             await installer.CreateAsync(snapshot, form["email"].ToString(), form["password"].ToString());
             return Results.Redirect("/?esito=creato");
         }

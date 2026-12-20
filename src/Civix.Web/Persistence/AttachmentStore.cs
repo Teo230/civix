@@ -7,6 +7,7 @@ public sealed class AttachmentStore(IConfiguration configuration, IHostEnvironme
 {
     public const int Limit = 1024 * 1024;
     private readonly string root = configuration["Civix:Storage"] ?? DefaultStorage(environment);
+    internal string AuditDirectory => Path.Combine(root, "audit");
 
     private static string DefaultStorage(IHostEnvironment environment)
     {

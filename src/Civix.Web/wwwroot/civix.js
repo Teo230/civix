@@ -17,21 +17,14 @@
         const next = document.querySelector('#next');
         let index = 0;
         function update() {
-            const restore = form.elements.mode.value === 'restore';
-            document.querySelector('#backup').hidden = !restore;
-            form.elements.backup.required = restore;
-            form.elements.backup.disabled = !restore;
             pages.forEach((page, i) => {
                 page.hidden = index !== i;
-                page.disabled = restore && i > 1;
-                steps[i].hidden = page.disabled;
                 if (index === i) steps[i].setAttribute('aria-current', 'step');
                 else steps[i].removeAttribute('aria-current');
             });
             back.hidden = index === 0;
-            next.hidden = index === (restore ? 1 : 3);
+            next.hidden = index === pages.length - 1;
             submit.hidden = !next.hidden;
-            submit.textContent = restore ? 'Ripristina configurazione' : 'Completa configurazione';
         }
         function move(delta) {
             if (delta > 0) {
@@ -43,7 +36,6 @@
             update();
             pages[index].querySelector('input').focus();
         }
-        form.querySelectorAll('[name=mode]').forEach(radio => radio.onchange = update);
         back.onclick = () => move(-1);
         next.onclick = () => move(1);
         form.onkeydown = event => {

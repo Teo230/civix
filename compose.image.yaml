@@ -19,17 +19,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      Database__Password: ${CIVIX_DB_PASSWORD:?Imposta CIVIX_DB_PASSWORD}
-      Setup__Token: ${CIVIX_SETUP_TOKEN:-}
-      Setup__Email: ${CIVIX_ADMIN_EMAIL:-}
-      Setup__Password: ${CIVIX_ADMIN_PASSWORD:-}
-      Setup__Name: ${CIVIX_NAME:-}
-      Setup__Heading: ${CIVIX_HEADING:-}
-      Setup__Color: ${CIVIX_COLOR:-#1557a0}
-      Setup__Roles: ${CIVIX_ROLES:-Coordinatore, Volontario}
-      Setup__Restore: ${CIVIX_RESTORE:-}
+      ConnectionStrings__Civix: >-
+        Host=db;Port=5432;Database=civix;Username=civix;Password="${CIVIX_DB_PASSWORD:?Imposta CIVIX_DB_PASSWORD}"
       Civix__Storage: /data/files
-      Civix__SecureCookies: ${CIVIX_SECURE_COOKIES:-false}
     ports:
       - "${CIVIX_BIND:-127.0.0.1}:${CIVIX_PORT:-8080}:8080"
     volumes:

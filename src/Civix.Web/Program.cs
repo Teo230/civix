@@ -4,12 +4,12 @@ using Civix.Web.Operations;
 using Civix.Web.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Logging.EventLog;
-using Npgsql;
 
 if (args is ["--provision-postgres", var port])
 {
@@ -44,34 +44,24 @@ else if (builder.Environment.IsDevelopment())
         options => options.Cookie.Name = "Civix.Debug");
 }
 
-var database = builder.Configuration.GetSection("Database");
 var connection = builder.Configuration.GetConnectionString("Civix");
 if (string.IsNullOrWhiteSpace(connection))
-{
-    connection = new NpgsqlConnectionStringBuilder
-    {
-        Host = database["Host"],
-        Port = database.GetValue<int>("Port"),
-        Database = database["Name"],
-        Username = database["Username"],
-        Password = database["Password"] is { Length: > 0 } password ? password :
-            throw new InvalidOperationException("Set Database:Password in User Secrets, Database__Password or ConnectionStrings__Civix.")
-    }.ConnectionString;
-}
+    throw new InvalidOperationException("Set ConnectionStrings:Civix in configuration or User Secrets.");
 builder.Services.AddDbContextFactory<CivixDb>(o => o.UseNpgsql(connection));
 builder.Services.AddScoped<Installer>();
 builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
 builder.Services.AddSingleton<AttachmentStore>();
+builder.Services.AddSingleton<SetupAudit>();
 builder.Services.AddSingleton<ServiceLog>();
 builder.Services.AddHostedService<DatabaseInitialization>();
 builder.Services.AddHostedService<Scheduler>();
+builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.LoginPath = "/";
     options.AccessDeniedPath = "/";
     options.Cookie.SameSite = SameSiteMode.Strict;
-    if (builder.Configuration.GetValue<bool>("Civix:SecureCookies"))
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
     options.ExpireTimeSpan = TimeSpan.FromHours(4);
     options.Events.OnValidatePrincipal = async context =>
     {
@@ -95,6 +85,9 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
+
+// Trust the scheme forwarded by the local reverse proxy only.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto });
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -125,8 +118,7 @@ app.MapGet("/sorgenti", () =>
     if (File.Exists(archive))
         return Results.File(archive, "application/zip", "civix-source.zip");
 
-    // Development builds can point to the matching repository or an external archive.
-    return Results.Redirect(app.Configuration["Civix:SourceUrl"] ?? "https://github.com/Teo230/civix");
+    return Results.Redirect("https://github.com/Teo230/civix");
 });
 
 app.MapStaticAssets();
