@@ -1,6 +1,6 @@
 # Civix
 
-**Civix è un gestionale self-hosted per le associazioni di volontariato di Protezione Civile.** Ogni installazione è dedicata a una sola associazione. La versione 0.1.x è una demo senza autenticazione. Usare soltanto dati fittizi.
+**Civix è un gestionale self-hosted per le associazioni di volontariato di Protezione Civile.** Ogni installazione è dedicata a una sola associazione. La 0.2.0 introduce PostgreSQL, configurazione iniziale e pannello amministrativo. Per le prove usa solo dati fittizi.
 
 Chi può partecipare alla prossima esercitazione? Quali attrezzature sono disponibili? Quali corsi hanno seguito i volontari?
 
@@ -34,71 +34,59 @@ Per preparare un’esercitazione, il coordinatore consulta i percorsi formativi 
 
 In una piccola associazione, una sola persona può seguire l’intera organizzazione. In una realtà più grande, i responsabili della formazione, del magazzino e delle attività possono fare riferimento alle stesse informazioni.
 
-## Avvio della demo su Linux
+## Installazione su Linux AMD64 e ARM64
 
-### Immagine già compilata (Linux amd64)
-
-Con Docker Engine e Docker Compose v2 basta scaricare [compose.yaml](https://github.com/Teo230/civix/releases/latest/download/compose.yaml) in una cartella dedicata. L’immagine è pubblica e si scarica senza account GitHub o login Docker.
+Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Per provare il branch prima della release, dalla radice del checkout esegui questi comandi in una cartella senza un file `.env` preesistente.
 
 ```bash
-mkdir -p civix-demo && cd civix-demo
-curl -fL https://github.com/Teo230/civix/releases/latest/download/compose.yaml -o compose.yaml
-docker compose up -d --pull always
-```
-
-Apri [Civix](http://127.0.0.1:8080). Ripeti solo l’ultimo comando per aggiornare la demo. Per fermarla esegui `docker compose down`. Le impostazioni di rete indicate sotto valgono anche per questo file.
-
-Il pacchetto `ghcr.io/teo230/civix` viene pubblicato dopo il test HTTP su Ubuntu. Puoi scegliere il tag con `CIVIX_VERSION` in `.env`.
-
-| Tag | Uso |
-| --- | --- |
-| `main` | Demo aggiornata all’ultimo push di main che supera i test |
-| `sha-<primi 12 caratteri>` | Versione del commit in testa a un push su main, utile per tornare indietro |
-| `X.Y.Z` | Versione specifica di una GitHub Release, ad esempio `0.1.1` |
-| `latest` | Ultima release stabile contrassegnata come Latest su GitHub (predefinito) |
-
-Ogni push su `main` che supera i test genera una [GitHub Release](https://github.com/Teo230/civix/releases) per il commit in testa al push. Da `0.1.1` ogni release include un file Compose che segue `latest`, anche se scaricato da una versione precedente. Per fissare una versione, imposta ad esempio `CIVIX_VERSION=0.1.1` nel file `.env`. I rilasci successivi incrementano la patch del tag stabile più alto. Ripetendo il workflow per lo stesso commit si riusa la versione assegnata.
-
-Per cambiare versione minor o major si può pubblicare manualmente una release con il tag numerico senza prefisso. Il solo push di un tag Git non pubblica immagini. Le prerelease (ad esempio `0.2.0-rc.1`) ricevono il proprio tag Docker e lasciano invariato `latest`.
-
-### Compilazione dai sorgenti
-
-Servono Git, Docker Engine in esecuzione e il plugin Docker Compose v2. La prima build scarica le immagini .NET da Microsoft. Non serve installare .NET o Node.js sul PC.
-
-```bash
-docker compose version
-git clone https://github.com/Teo230/civix.git
-cd civix
+umask 077
+test ! -e .env && printf 'CIVIX_DB_PASSWORD=%s\nCIVIX_SETUP_TOKEN=%s\n' \
+  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
 docker compose up -d --build
-```
-
-Apri [Civix](http://127.0.0.1:8080) sullo stesso PC. La demo mostra i moduli previsti e il selettore del tema. Non richiede un database.
-
-Per usare un altro dispositivo sulla stessa rete, crea un file `.env` accanto a `compose.yaml` con i valori seguenti. Sostituisci l’indirizzo di esempio con l’IPv4 LAN del PC Linux. Puoi cambiare anche la porta se è occupata.
-
-```dotenv
-CIVIX_BIND=192.168.1.100
-CIVIX_PORT=8080
-```
-
-Esegui di nuovo `docker compose up -d` e apri `http://192.168.1.100:8080` usando l’indirizzo scelto. La demo usa HTTP senza autenticazione. Usala solo su una rete fidata e con dati fittizi.
-
-### Gestione
-
-```bash
 docker compose ps
-docker compose logs --tail=100 web
 ```
 
-Per aggiornare la demo dalla cartella del repository esegui
+Dopo la pubblicazione della 0.2.0 potrai anche scaricare il file `compose.yaml` allegato alla [release](https://github.com/Teo230/civix/releases), preparare lo stesso `.env` e usare `docker compose up -d --pull always`. Il file di distribuzione deriva da [compose.image.yaml](compose.image.yaml) e usa `ghcr.io/teo230/civix` con tag `latest`. Imposta `CIVIX_VERSION=0.2.0` per fissare la versione. Per passare dalla demo 0.1.x sostituisci il vecchio Compose e prepara il file di configurazione. La demo non conteneva dati associativi da migrare.
+
+### Primo avvio
+
+1. Apri [Civix](http://127.0.0.1:8080) sul server. Tieni il file `.env` fuori da Git e dai log. Inserisci il valore di `CIVIX_SETUP_TOKEN` (almeno 24 caratteri) e scegli **Nuova installazione** o **Ripristina configurazione**.
+2. Imposta email e password del primo amministratore (12–128 caratteri). Su nuova installazione scegli denominazione e ruoli aggiuntivi. Solo l’amministratore può accedere in questa versione.
+3. Puoi scegliere intestazione, colore, logo e favicon anche dopo l’accesso in **Associazione**. Le due immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
+4. Accedi e apri **Diagnostica**. Rimuovi da `.env` il codice di installazione e le eventuali variabili di inizializzazione, quindi esegui `docker compose up -d`. Conserva `CIVIX_DB_PASSWORD`. Cambiarla nel file non modifica la password di un database esistente.
+
+Per inizializzare senza wizard imposta in `.env` **CIVIX_NAME**, **CIVIX_ADMIN_EMAIL** e **CIVIX_ADMIN_PASSWORD** al posto del codice. Sono facoltativi `CIVIX_HEADING`, `CIVIX_COLOR` (es. `'#1557a0'`) e `CIVIX_ROLES` (nomi separati da virgola). L’avvio con parametri incompleti si interrompe. Un database già configurato ignora questi valori. L’amministratore iniziale e i ruoli vengono creati nella stessa transazione.
+
+### Rete e PWA
+
+- **LAN** — Per impostazione iniziale la porta 8080 risponde su loopback. Per la sola rete interna imposta `CIVIX_BIND` sull’IP privato del server e `CIVIX_PORT` sulla porta desiderata. Esegui `docker compose up -d`. Per inserire credenziali da altri dispositivi usa HTTPS.
+- **Reverse proxy** — Sullo stesso host lascia il binding locale. Configura un nome DNS, un certificato attendibile e il proxy dell’intera origine verso `http://127.0.0.1:8080`, inclusi WebSocket e richieste a `/_blazor`. Imposta `CIVIX_SECURE_COOKIES=true` per l’accesso solo via HTTPS.
+- **Cloudflare Tunnel** — Se il connettore gira sull’host, indirizza il nome HTTPS del tunnel all’origine locale indicata sopra. Se gira in Docker, collega il connettore alla rete privata di Civix e usa `http://web:8080`. Limita gli utenti ammessi a monte e mantieni il login Civix.
+- **VPN** — Usa il nome DNS interno del reverse proxy e limita l’accesso alla rete VPN. Se il proxy è su un altro nodo, associa la porta web all’indirizzo VPN del server. PostgreSQL non pubblica porte sull’host.
+- **Smartphone** — Apri l’origine HTTPS nel browser e scegli l’installazione dell’app o l’aggiunta alla schermata Home. Il menu in basso include le azioni rapide. Il tema automatico segue il sistema. Il service worker richiede la rete e non archivia pagine e allegati offline.
+
+### Gestione e ripristino
 
 ```bash
-git pull --ff-only
-docker compose build --pull
+docker compose logs --tail=100 web db
+docker compose down
 docker compose up -d
 ```
 
-Per arrestarla usa `docker compose down`. Il volume `keys` conserva le chiavi ASP.NET Core tra le ricreazioni del container.
+Il volume `postgres` contiene dati e pianificazioni, `attachments` i file e `keys` le chiavi ASP.NET Core. Evita `down -v` sulle installazioni da conservare. All’avvio EF Core applica le migrazioni. Prima di aggiornare conserva una copia coerente dei tre volumi a servizi fermi e del file di configurazione. **Diagnostica** mostra lo stato dei servizi, la verifica periodica di integrità degli allegati e gli ultimi 50 eventi operativi inviati dal processo web a Docker. Il pannello non richiede il socket Docker. Se il server non parte, consulta i log da terminale.
+
+Da **Associazione → Esporta configurazione** scarica il JSON Civix 0.2.0 e custodiscilo in un luogo protetto. Su una nuova istanza con volumi vuoti seleziona **Ripristina configurazione**, carica il file (max 3 MiB) e crea le nuove credenziali. Il trasferimento include identità, immagini, ruoli e controllo periodico. Sono esclusi credenziali, chiavi e segreti dell’host. Il backup completo dell’MVP resta previsto dalla [roadmap](ROADMAP.md).
+
+Per il ripristino automatico monta l’archivio in sola lettura nel servizio web, ad esempio con un file `compose.override.yaml`.
+
+```yaml
+services:
+  web:
+    volumes:
+      - ./civix-0.2.0.json:/restore/config.json:ro
+```
+
+Assicurati che l’utente del container possa leggere il file. Imposta `CIVIX_RESTORE=/restore/config.json`, `CIVIX_ADMIN_EMAIL` e `CIVIX_ADMIN_PASSWORD`. Dopo il primo avvio rimuovi il mount e le tre variabili.
 
 ## Distribuzione Docker
 
@@ -134,17 +122,25 @@ Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’inst
 
 ## Sviluppo locale
 
-Usa l’SDK .NET 10 e il runtime ASP.NET Core 10 aggiornati. Dalla radice del repository esegui
+Usa l’SDK .NET 10 e un database PostgreSQL di sviluppo dedicato. Imposta `ConnectionStrings__Civix` sulla stringa di connessione Npgsql e `Setup__Token` su un codice casuale di almeno 24 caratteri. Scegli per `Civix__Storage` una directory persistente esterna al checkout. Dalla radice esegui
 
 ```sh
-dotnet build
+dotnet build Civix.slnx
 dotnet run --project src/Civix.Web --launch-profile http
 ```
 
-Apri [Civix in locale](http://localhost:5194). La pagina iniziale mostra i moduli previsti e permette di cambiare tema durante la sessione.
+Apri [Civix in locale](http://localhost:5194). Il monolite **Civix.Web** separa installazione, persistenza EF Core, servizi in background e componenti Blazor. **Civix.UI** contiene componenti e risorse grafiche locali. Per generare una migrazione usa `dotnet ef migrations add Nome -p src/Civix.Web -o Persistence/Migrations` con dotnet-ef 10.
 
-- **Civix.Web** ospita la Blazor Web App con interattività server, layout e pagine.
-- **Civix.UI** contiene i componenti Razor condivisi e le risorse grafiche locali.
+### Prova ripetibile 0.2.0
+
+Su Linux con Docker, Compose v2, Bash, Node.js 22+, npm, OpenSSL e curl esegui
+
+```bash
+(cd tests && npm ci --ignore-scripts && npx playwright install --with-deps --no-shell chromium)
+bash tests/compose.sh
+```
+
+La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. I quattro scenari devono restituire `new OK`, `restart OK`, `restore OK` ed `env OK`. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete.
 
 ### Risorse grafiche
 

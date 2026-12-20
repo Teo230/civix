@@ -17,6 +17,30 @@ Civix uses ASP.NET Core, including Blazor framework assets and adapted template 
 
 The Dockerfile builds with the Microsoft .NET SDK and runs on the ASP.NET Core 10 image. The SDK build stage is separate from the runtime. Microsoft's distribution terms, the operating system packages and their notices remain applicable independently. Retain the notices shipped under /usr/share/dotnet and the package copyright files in the runtime image. Review the resolved image digest and its components for each release.
 
+## Database and tests
+
+Civix uses [EF Core 10.0.16](https://github.com/dotnet/efcore) (MIT, .NET Foundation and Contributors) with [Npgsql 10.0.4](https://github.com/npgsql/npgsql/tree/a445c040bf90b22e8921c4a079549c6ce154c9e3) and [Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4](https://github.com/npgsql/efcore.pg/tree/fe1109ecf52646ed6fc718a9a233353ef2e7baf9) (PostgreSQL License), unmodified. Compose pulls the separate [PostgreSQL 17 image](https://hub.docker.com/_/postgres). Its runtime and operating system notices apply independently. Browser tests use [Playwright 1.66.1](https://github.com/microsoft/playwright) (Apache-2.0) outside the web image.
+
+Copyright (c) 2002-2021, Npgsql
+
+Copyright (c) 2002-2025, Npgsql
+
+Permission to use, copy, modify, and distribute this software and its
+documentation for any purpose, without fee, and without a written agreement
+is hereby granted, provided that the above copyright notice and this
+paragraph and the following two paragraphs appear in all copies.
+
+IN NO EVENT SHALL NPGSQL BE LIABLE TO ANY PARTY FOR DIRECT, INDIRECT,
+SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOST PROFITS,
+ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF
+Npgsql HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+NPGSQL SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON AN "AS IS" BASIS, AND Npgsql
+HAS NO OBLIGATIONS TO PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS,
+OR MODIFICATIONS.
+
 ## MIT notices
 
 The MIT License (MIT)

@@ -6,6 +6,7 @@ COPY src/Civix.UI/Civix.UI.csproj src/Civix.UI/
 RUN dotnet restore src/Civix.Web/Civix.Web.csproj
 COPY src/ src/
 RUN dotnet publish src/Civix.Web/Civix.Web.csproj -c Release --no-restore -o /out -p:UseAppHost=false
+RUN test -s /out/wwwroot/_framework/blazor.web.js
 RUN mkdir -p /volumes/home/app/.aspnet/DataProtection-Keys /volumes/data/files
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
