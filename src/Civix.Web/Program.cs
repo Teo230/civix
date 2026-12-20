@@ -27,7 +27,6 @@ if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
 {
     var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Civix");
     builder.Configuration.AddJsonFile(Path.Combine(data, "service.json"), optional: false, reloadOnChange: false);
-    builder.Configuration["Civix:Storage"] = Path.Combine(data, "files");
     builder.Services.AddWindowsService(options => options.ServiceName = "Civix");
     builder.Services.Configure<EventLogSettings>(options =>
     {
@@ -38,20 +37,27 @@ if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
         .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data, "keys")))
         .ProtectKeysWithDpapi(protectToLocalMachine: true);
 }
-#if DEBUG
 else if (builder.Environment.IsDevelopment())
 {
-    await DevelopmentSetup.ConfigureAsync(builder);
+    builder.Services.AddDataProtection().SetApplicationName("Civix.Debug");
+    builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme,
+        options => options.Cookie.Name = "Civix.Debug");
 }
-#endif
 
-var connection = builder.Configuration.GetConnectionString("Civix") ??
-    new NpgsqlConnectionStringBuilder
+var database = builder.Configuration.GetSection("Database");
+var connection = builder.Configuration.GetConnectionString("Civix");
+if (string.IsNullOrWhiteSpace(connection))
+{
+    connection = new NpgsqlConnectionStringBuilder
     {
-        Host = "db", Database = "civix", Username = "civix",
-        Password = builder.Configuration["Database:Password"] ??
-            throw new InvalidOperationException("Set Database__Password or ConnectionStrings__Civix.")
+        Host = database["Host"],
+        Port = database.GetValue<int>("Port"),
+        Database = database["Name"],
+        Username = database["Username"],
+        Password = database["Password"] is { Length: > 0 } password ? password :
+            throw new InvalidOperationException("Set Database:Password in User Secrets, Database__Password or ConnectionStrings__Civix.")
     }.ConnectionString;
+}
 builder.Services.AddDbContextFactory<CivixDb>(o => o.UseNpgsql(connection));
 builder.Services.AddScoped<Installer>();
 builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();

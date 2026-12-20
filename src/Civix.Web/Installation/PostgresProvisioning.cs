@@ -18,7 +18,7 @@ internal static class PostgresProvisioning
 
         try
         {
-            var app = await CreateAsync(number, password, debug: false);
+            var app = await CreateAsync(number, password);
             if (app is null) return 2;
             Console.Write(app.ConnectionString);
             return 0;
@@ -38,10 +38,8 @@ internal static class PostgresProvisioning
         }
     }
 
-    internal static async Task<NpgsqlConnectionStringBuilder?> CreateAsync(ushort port, string password, bool debug)
+    private static async Task<NpgsqlConnectionStringBuilder?> CreateAsync(ushort port, string password)
     {
-        // Only fixed identifiers chosen here may be interpolated into the DDL.
-        var name = debug ? "civix_debug" : "civix";
         var admin = new NpgsqlConnectionStringBuilder
         {
             Host = "127.0.0.1", Port = port, Database = "postgres", Username = "postgres",
@@ -50,19 +48,18 @@ internal static class PostgresProvisioning
         await using var db = new NpgsqlConnection(admin.ConnectionString);
         await db.OpenAsync();
         await using var check = new NpgsqlCommand("""
-            SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = @name)
-                OR EXISTS (SELECT FROM pg_database WHERE datname = @name)
+            SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'civix')
+                OR EXISTS (SELECT FROM pg_database WHERE datname = 'civix')
             """, db);
-        check.Parameters.AddWithValue("name", name);
         if (await check.ExecuteScalarAsync() is true) return null;
 
         // Generate the secret inside PostgreSQL so it never appears in client SQL or command logs.
-        await using var createRole = new NpgsqlCommand($"""
+        await using var createRole = new NpgsqlCommand("""
             CREATE FUNCTION pg_temp.create_civix_role() RETURNS text LANGUAGE plpgsql AS $$
             DECLARE
                 secret text := gen_random_uuid()::text || gen_random_uuid()::text;
             BEGIN
-                EXECUTE format('CREATE ROLE {name} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD %L', secret);
+                EXECUTE format('CREATE ROLE civix LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD %L', secret);
                 RETURN secret;
             END
             $$;
@@ -73,19 +70,19 @@ internal static class PostgresProvisioning
         // CREATE DATABASE must run outside a transaction. Only undo our own newly created role.
         try
         {
-            await using var createDatabase = new NpgsqlCommand($"CREATE DATABASE {name} OWNER {name}", db);
+            await using var createDatabase = new NpgsqlCommand("CREATE DATABASE civix OWNER civix", db);
             await createDatabase.ExecuteNonQueryAsync();
         }
         catch (PostgresException)
         {
-            await using var rollback = new NpgsqlCommand($"DROP ROLE {name}", db);
+            await using var rollback = new NpgsqlCommand("DROP ROLE civix", db);
             await rollback.ExecuteNonQueryAsync();
             throw;
         }
 
         return new NpgsqlConnectionStringBuilder
         {
-            Host = admin.Host, Port = port, Database = name, Username = name, Password = secret
+            Host = admin.Host, Port = port, Database = "civix", Username = "civix", Password = secret
         };
     }
 }

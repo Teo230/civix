@@ -1,11 +1,22 @@
 using System.Security.Cryptography;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
 namespace Civix.Web.Persistence;
 
-public sealed class AttachmentStore(IConfiguration configuration)
+public sealed class AttachmentStore(IConfiguration configuration, IHostEnvironment environment)
 {
     public const int Limit = 1024 * 1024;
-    private readonly string root = configuration["Civix:Storage"] ?? Path.Combine(AppContext.BaseDirectory, "files");
+    private readonly string root = configuration["Civix:Storage"] ?? DefaultStorage(environment);
+
+    private static string DefaultStorage(IHostEnvironment environment)
+    {
+        if (WindowsServiceHelpers.IsWindowsService())
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Civix", "files");
+        if (environment.IsDevelopment())
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Civix", "Debug", "files");
+        return Path.Combine(AppContext.BaseDirectory, "files");
+    }
+
     private string Location(Guid id) => Path.Combine(root, id.ToString("N"));
 
     public void Probe()

@@ -12,10 +12,10 @@ Set-Service -Name $postgres -StartupType Manual
 Start-Service -Name $postgres
 $admin = ConvertTo-SecureString 'root' -AsPlainText -Force
 
-function Invoke-TestPostgres([string] $Sql) {
+function Invoke-TestPostgres([string] $Sql, [string] $Database = 'postgres') {
     $env:PGPASSWORD = [Net.NetworkCredential]::new('', $admin).Password
     try {
-        & "$env:PGBIN\psql.exe" -X -w -qAt -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c $Sql
+        & "$env:PGBIN\psql.exe" -X -w -qAt -h 127.0.0.1 -U postgres -d $Database -v ON_ERROR_STOP=1 -c $Sql
         if ($LASTEXITCODE) { throw 'PostgreSQL test query failed.' }
     } finally {
         Remove-Item Env:PGPASSWORD
@@ -26,24 +26,28 @@ function Test-CivixDebug([switch] $FirstStart) {
     $process = [Diagnostics.Process]::new()
     $process.StartInfo.FileName = (Get-Command dotnet.exe).Source
     $process.StartInfo.Arguments = 'run --project src/Civix.Web -c Debug --no-build'
+    $database = 'civix_debug'
     if (!$FirstStart) {
         $process.StartInfo.Arguments += ' --no-launch-profile -e DOTNET_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://localhost:5194'
+        $database = 'civix_override'
+        Invoke-TestPostgres 'CREATE DATABASE civix_override OWNER civix_debug'
+        $process.StartInfo.Environment['Database__Name'] = $database
+        $process.StartInfo.Environment['Civix__Storage'] = Join-Path $env:RUNNER_TEMP 'override-files'
     }
     $process.StartInfo.UseShellExecute = $false
     $process.StartInfo.RedirectStandardInput = $true
-    # A debug run must never inherit the service database or unattended setup.
-    $process.StartInfo.Environment['ConnectionStrings__Civix'] = 'Host=invalid'
-    $process.StartInfo.Environment['Setup__Name'] = 'Unexpected setup'
     try {
         $null = $process.Start()
-        if ($FirstStart) { $process.StandardInput.WriteLine([Net.NetworkCredential]::new('', $admin).Password) }
         $process.StandardInput.Close()
         $debugPage = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
         if ($process.HasExited -or ($debugPage -join '') -notmatch 'id="wizard"') {
             throw 'Development must use its own empty database.'
         }
-        $owner = Invoke-TestPostgres "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='civix_debug'"
-        if ($owner -ne 'civix_debug') { throw 'Unexpected debug database owner.' }
+        $migrations = Invoke-TestPostgres 'SELECT count(*) FROM "__EFMigrationsHistory"' $database
+        if ([int]$migrations -lt 1) { throw "No migrations applied to $database." }
+        if (!$FirstStart -and !(Test-Path -LiteralPath $process.StartInfo.Environment['Civix__Storage'])) {
+            throw 'Storage override was ignored.'
+        }
     } finally {
         if (!$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
         $process.Dispose()
@@ -110,6 +114,10 @@ WHERE datname='civix' AND rolname='civix'
         Select-Object ProviderName, TimeCreated, Id
 
     dotnet build Civix.slnx -c Debug
+    Invoke-TestPostgres "CREATE ROLE civix_debug LOGIN PASSWORD 'runner-only'"
+    Invoke-TestPostgres 'CREATE DATABASE civix_debug OWNER civix_debug'
+    dotnet user-secrets set 'Database:Password' 'runner-only' --project src/Civix.Web
+    dotnet user-secrets set 'Setup:Token' 'runner-only-development-token' --project src/Civix.Web
     Test-CivixDebug -FirstStart
     Test-CivixDebug
     if ((Get-Service Civix).Status -ne 'Running') { throw 'Windows service was interrupted.' }

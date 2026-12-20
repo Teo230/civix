@@ -14,6 +14,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>Civix.Web-6a52a4b9-2c49-47b3-acfa-e751f7b51a49</UserSecretsId>
     <Version>0.2.0</Version>
     <!-- Docker restores the project before copying Razor files. -->
     <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
