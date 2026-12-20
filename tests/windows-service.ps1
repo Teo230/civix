@@ -22,6 +22,31 @@ function Invoke-TestPostgres([string] $Sql) {
     }
 }
 
+function Test-CivixDebug([switch] $FirstStart) {
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo.FileName = (Get-Command dotnet.exe).Source
+    $process.StartInfo.Arguments = 'run --project src/Civix.Web -c Debug --launch-profile Civix.Debug --no-build'
+    $process.StartInfo.UseShellExecute = $false
+    $process.StartInfo.RedirectStandardInput = $true
+    # A debug run must never inherit the service database or unattended setup.
+    $process.StartInfo.Environment['ConnectionStrings__Civix'] = 'Host=invalid'
+    $process.StartInfo.Environment['Setup__Name'] = 'Unexpected setup'
+    try {
+        $null = $process.Start()
+        if ($FirstStart) { $process.StandardInput.WriteLine([Net.NetworkCredential]::new('', $admin).Password) }
+        $process.StandardInput.Close()
+        $home = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
+        if ($process.HasExited -or ($home -join '') -notmatch 'id="wizard"') {
+            throw 'Debug profile must start with its own empty database.'
+        }
+        $owner = Invoke-TestPostgres "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='civix_debug'"
+        if ($owner -ne 'civix_debug') { throw 'Unexpected debug database owner.' }
+    } finally {
+        if (!$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+        $process.Dispose()
+    }
+}
+
 $package = Join-Path $env:RUNNER_TEMP 'Civix package'
 Expand-Archive -LiteralPath 'artifacts/Civix-win-x64.zip' -DestinationPath $package
 $env:TEST_URL = 'http://127.0.0.1:18080'
@@ -80,6 +105,11 @@ WHERE datname='civix' AND rolname='civix'
     if ($LASTEXITCODE -ne 0) { throw 'Service restart failed.' }
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Civix' } -MaxEvents 1 |
         Select-Object ProviderName, TimeCreated, Id
+
+    dotnet build Civix.slnx -c Debug
+    Test-CivixDebug -FirstStart
+    Test-CivixDebug
+    if ((Get-Service Civix).Status -ne 'Running') { throw 'Windows service was interrupted.' }
 }
 catch {
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Civix','.NET Runtime' } -MaxEvents 5 -ErrorAction SilentlyContinue |

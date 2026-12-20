@@ -23,7 +23,17 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
 });
 
-if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
+if (builder.Configuration.GetValue<bool>("Civix:LocalDebug"))
+{
+#if DEBUG
+    if (!builder.Environment.IsDevelopment() || WindowsServiceHelpers.IsWindowsService())
+        throw new InvalidOperationException("Civix.Debug richiede l'ambiente Development in console.");
+    await LocalDebug.ConfigureAsync(builder);
+#else
+    throw new InvalidOperationException("Seleziona la configurazione Debug per il profilo Civix.Debug.");
+#endif
+}
+else if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
 {
     var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Civix");
     builder.Configuration.AddJsonFile(Path.Combine(data, "service.json"), optional: false, reloadOnChange: false);

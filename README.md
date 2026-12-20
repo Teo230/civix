@@ -126,6 +126,30 @@ Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’inst
 
 ## Sviluppo locale
 
+### Debug in Visual Studio o da terminale
+
+Servono l’SDK .NET 10 e PostgreSQL locale attivo su `127.0.0.1:5432`. Civix usa la stessa istanza PostgreSQL con il database e il ruolo dedicati `civix_debug`. Il profilo esegue il server web e lo scheduler in primo piano e non richiede un servizio Windows installato.
+
+Su un PC nuovo avvia la prima volta da terminale nella radice del repository
+
+```powershell
+dotnet run --project src/Civix.Web -c Debug --launch-profile Civix.Debug
+```
+
+Al primo avvio inserisci la password di `postgres` alla richiesta con input nascosto. Civix crea il database, genera una password per il ruolo di sviluppo e applica le migrazioni. Se trova già il ruolo o il database senza le corrispondenti credenziali locali, si ferma prima di modificarli.
+
+Apri [Civix in debug](http://localhost:5194). Per completare la configurazione iniziale leggi il codice da un secondo terminale PowerShell
+
+```powershell
+Get-Content "$env:LOCALAPPDATA\Civix\Debug\setup-token.txt"
+```
+
+Su Windows la cartella `%LOCALAPPDATA%\Civix\Debug` contiene la connessione protetta con ASP.NET Core Data Protection, il codice e gli allegati di sviluppo. Conserva questa cartella e le chiavi del profilo utente. La password di `postgres` non viene salvata. Gli avvii successivi usano il ruolo `civix_debug`.
+
+Per usare i punti di interruzione, ferma l’eventuale processo nel terminale con **Ctrl+C**. In Visual Studio apri `Civix.slnx`, scegli **Civix.Web** come progetto di avvio, configurazione **Debug** e profilo **Civix.Debug**. Premi **F5**. Puoi provare lo scheduler mettendo un punto di interruzione in `Scheduler.ExecuteAsync`.
+
+### Connessione configurata manualmente
+
 Usa l’SDK .NET 10 e un database PostgreSQL di sviluppo dedicato. Imposta `ConnectionStrings__Civix` sulla stringa di connessione Npgsql e `Setup__Token` su un codice casuale di almeno 24 caratteri. Scegli per `Civix__Storage` una directory persistente esterna al checkout. Dalla radice esegui
 
 ```sh
