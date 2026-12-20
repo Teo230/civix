@@ -23,6 +23,19 @@ if (!app.Configuration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER"))
 
 app.UseAntiforgery();
 
+// Keep the source offer available independently of the Blazor circuit.
+app.MapGet("/licenza", () => Results.File(Path.Combine(AppContext.BaseDirectory, "LICENSE"), "text/plain; charset=utf-8"));
+app.MapGet("/attribuzioni", () => Results.File(Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.md"), "text/plain; charset=utf-8"));
+app.MapGet("/sorgenti", () =>
+{
+    var archive = Path.Combine(AppContext.BaseDirectory, "civix-source.zip");
+    if (File.Exists(archive))
+        return Results.File(archive, "application/zip", "civix-source.zip");
+
+    // Development builds can point to the matching repository or an external archive.
+    return Results.Redirect(app.Configuration["Civix:SourceUrl"] ?? "https://github.com/Teo230/civix");
+});
+
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

@@ -5,6 +5,7 @@
 
 # dotenv files
 .env
+/src/Civix.Web/Distribution/civix-source.zip
 
 # User-specific files
 *.rsuser

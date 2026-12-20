@@ -1,4 +1,7 @@
 **
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+!Directory.Build.props
 !src/
 !src/Civix.Web/
 !src/Civix.Web/**

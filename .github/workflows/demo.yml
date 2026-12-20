@@ -24,6 +24,12 @@ jobs:
           gh auth setup-git
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+      - name: Package corresponding source from the checked-out revision
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git archive --format=zip --prefix=civix/ HEAD > "$RUNNER_TEMP/civix-source.zip"
+          mkdir -p src/Civix.Web/Distribution
+          cp "$RUNNER_TEMP/civix-source.zip" src/Civix.Web/Distribution/
       - name: Prepara versione e immagine
         run: |
           version="sha-${GITHUB_SHA:0:12}"
@@ -44,6 +50,12 @@ jobs:
           url=http://127.0.0.1:8080
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$url/" -o /tmp/home.html
           grep -q 'Panoramica dei moduli' /tmp/home.html
+          grep -q 'href="sorgenti"' /tmp/home.html
+          curl -fsS "$url/sorgenti" -o "$RUNNER_TEMP/served.zip"
+          cmp "$RUNNER_TEMP/civix-source.zip" "$RUNNER_TEMP/served.zip"
+          curl -fsS "$url/licenza" | cmp LICENSE -
+          curl -fsS "$url/attribuzioni" | cmp THIRD-PARTY-NOTICES.md -
+          test "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "$IMAGE:$CIVIX_VERSION")" = AGPL-3.0-only
           for file in tabler.min.css outlined.css material-symbols-outlined.woff2; do
             curl -fsS "$url/_content/Civix.UI/$file" -o /dev/null
           done
@@ -103,7 +115,7 @@ jobs:
           docker --config "$anonymous" pull "$IMAGE:$version"
           api="repos/$GITHUB_REPOSITORY/releases"
           if ! gh api "$api/tags/$version" --silent 2>/dev/null; then
-            notes=$(printf '%s\n\nCommit %s\n\n`docker pull %s:%s`' "$(git log -1 --format=%s)" "$GITHUB_SHA" "$IMAGE" "$version")
+            notes=$(printf '%s\n\nCommit %s\n\n`docker pull %s:%s`\n\nAGPL-3.0-only · [Sorgenti della versione](%s/%s/releases/download/%s/civix-source.zip)' "$(git log -1 --format=%s)" "$GITHUB_SHA" "$IMAGE" "$version" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$version")
             gh api "$api" -f tag_name="$version" -f name="$version" -f body="$notes" --jq .html_url
           fi
           if [[ "$(gh api "$api/latest" --jq .tag_name)" == "$version" ]]; then
@@ -111,15 +123,18 @@ jobs:
             docker push "$IMAGE:latest"
             docker --config "$anonymous" pull "$IMAGE:latest"
           fi
-      - name: Allega Compose alla release e verifica il download
+      - name: Publish and verify Compose, source and license notices
         if: github.event_name == 'push' || github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$CIVIX_VERSION" "$RUNNER_TEMP/compose.yaml" --repo "$GITHUB_REPOSITORY" --clobber
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$CIVIX_VERSION/compose.yaml" -o "$RUNNER_TEMP/download.yaml"
-          cmp "$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/download.yaml"
+          files=("$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/civix-source.zip" LICENSE THIRD-PARTY-NOTICES.md)
+          gh release upload "$CIVIX_VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          for file in "${files[@]}"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$CIVIX_VERSION/${file##*/}" -o "$RUNNER_TEMP/download"
+            cmp "$file" "$RUNNER_TEMP/download"
+          done
       - if: failure()
         run: docker compose -f compose.image.yaml logs
       - if: always()

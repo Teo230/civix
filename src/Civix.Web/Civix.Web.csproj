@@ -2,6 +2,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Civix.UI\Civix.UI.csproj" />
+    <Content Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Distribution/civix-source.zip" Condition="Exists('Distribution/civix-source.zip')"
+             Link="civix-source.zip" CopyToOutputDirectory="Always" />
   </ItemGroup>
 
   <PropertyGroup>

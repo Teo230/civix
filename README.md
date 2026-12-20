@@ -8,6 +8,16 @@ Civix nasce per aiutare chi coordina l’associazione a trovare queste risposte 
 
 [Prova la demo](https://civix-demo.teo230-homelab.dev/) · [Consulta la roadmap](ROADMAP.md) · [Wiki](https://github.com/Teo230/civix/wiki) · [Progetto GitHub](https://github.com/Teo230/civix/projects)
 
+## Licenza e comunità
+
+Copyright © 2026 Teo230 e contributori di Civix.
+
+Il codice originale di Civix è distribuito con la **GNU Affero General Public License, esclusivamente versione 3** (SPDX `AGPL-3.0-only`). È possibile usarlo, modificarlo e ridistribuirlo secondo il [testo integrale della licenza](LICENSE). Civix viene fornito senza garanzie nei limiti previsti dalla legge. Restano valide le [licenze dei componenti di terzi](THIRD-PARTY-NOTICES.md).
+
+La distribuzione ufficiale è gratuita. Sono consentiti hosting e assistenza a pagamento. Se modifichi Civix e lo rendi accessibile in rete, offri in modo evidente a tutti gli utenti remoti l’accesso gratuito ai sorgenti corrispondenti della tua versione, come previsto dalla sezione 13. Per distribuire copie modificate rispetta anche gli obblighi di attribuzione, indicazione delle modifiche, licenza e disponibilità del sorgente delle sezioni 4–6.
+
+[Manifesto](MANIFESTO.md) · [Governance](GOVERNANCE.md) · [Nome e logo](TRADEMARK.md) · [Contribuire](CONTRIBUTING.md) · [Codice di condotta](CODE_OF_CONDUCT.md) · [Segnalare una vulnerabilità](SECURITY.md)
+
 ## Funzionalità previste
 
 | Area | Come aiuta l’associazione |
@@ -89,6 +99,38 @@ docker compose up -d
 ```
 
 Per arrestarla usa `docker compose down`. Il volume `keys` conserva le chiavi ASP.NET Core tra le ricreazioni del container.
+
+## Distribuzione Docker
+
+Dall’introduzione della licenza, ogni nuova immagine ufficiale include il testo della licenza, gli avvisi di terzi e un archivio ZIP del commit usato per compilarla. Le release precedenti fino alla 0.1.3 restano invariate. Le nuove release allegano `civix-source.zip`, `LICENSE` e `THIRD-PARTY-NOTICES.md` insieme a `compose.yaml`. Il tag `latest` può cambiare nel tempo. Per identificare i sorgenti usa la revisione dell’immagine effettivamente installata.
+
+Nel piè di pagina apri **Codice sorgente**, **AGPL-3.0-only** e **Licenze di terzi**. Puoi controllare anche da terminale, adattando l’indirizzo alla tua installazione.
+
+```sh
+docker inspect --format '{{json .Config.Labels}}' "$(docker compose ps -q web)"
+curl -fsS http://127.0.0.1:8080/sorgenti -o civix-source.zip
+unzip -t civix-source.zip
+curl -fsS http://127.0.0.1:8080/licenza
+curl -fsS http://127.0.0.1:8080/attribuzioni
+```
+
+### Pubblicare una build derivata
+
+1. Conserva licenze e attribuzioni, identifica il tuo progetto e indica modifiche e date. Includi il codice necessario per generare, installare ed eseguire la versione distribuita, con gli script pertinenti. Tieni fuori dati degli utenti, chiavi e segreti.
+2. Usa un checkout pulito della revisione da distribuire. Prima della build prepara l’archivio come nel [workflow](.github/workflows/demo.yml). Esegui i comandi seguenti dalla radice con una shell POSIX. Aggiorna l’URL del repository e la versione per la tua distribuzione.
+
+```sh
+mkdir -p src/Civix.Web/Distribution
+git archive --format=zip --prefix=civix/ -o src/Civix.Web/Distribution/civix-source.zip HEAD
+docker build --label "org.opencontainers.image.source=https://github.com/OWNER/REPOSITORY" \
+  --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+  --label "org.opencontainers.image.version=sha-$(git rev-parse --short=12 HEAD)" \
+  -t civix-local .
+```
+
+3. Rigenera il file ignorato da Git a ogni modifica. Verifica che il download sia possibile anche senza permessi amministrativi e coincida con l’archivio di build. Accanto al download dell’immagine indica come ottenere i sorgenti corrispondenti senza costi aggiuntivi.
+
+Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’installazione modificata puoi impostare `Civix__SourceUrl` su un URL pubblico o accessibile a tutti gli utenti interessati che punti ai sorgenti esatti. L’archivio incorporato ha la precedenza. Non distribuire una build modificata con un collegamento generico al progetto originale.
 
 ## Sviluppo locale
 
