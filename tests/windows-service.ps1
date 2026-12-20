@@ -35,8 +35,8 @@ function Test-CivixDebug([switch] $FirstStart) {
         $null = $process.Start()
         if ($FirstStart) { $process.StandardInput.WriteLine([Net.NetworkCredential]::new('', $admin).Password) }
         $process.StandardInput.Close()
-        $home = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
-        if ($process.HasExited -or ($home -join '') -notmatch 'id="wizard"') {
+        $debugPage = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
+        if ($process.HasExited -or ($debugPage -join '') -notmatch 'id="wizard"') {
             throw 'Debug profile must start with its own empty database.'
         }
         $owner = Invoke-TestPostgres "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='civix_debug'"
