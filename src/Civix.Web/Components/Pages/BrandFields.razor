@@ -1,0 +1,9 @@
+<label>Intestazione<input class="form-control" name="heading" maxlength="140" value="@Brand?.Heading" /></label>
+<label>Colore principale<input class="form-control form-control-color" type="color" name="color" value="@(Brand?.Color ?? "#1557a0")" /></label>
+<label>Logo<input class="form-control" type="file" name="logo" accept="image/png" /></label>
+<label>Favicon<input class="form-control" type="file" name="icon" accept="image/png" /></label>
+<p class="form-hint">Immagini PNG pubbliche, massimo 1 MiB ciascuna. Lascia vuoti i campi per mantenere le immagini attuali.</p>
+
+@code {
+    [CascadingParameter] private Association? Brand { get; set; }
+}

@@ -1,0 +1,6 @@
+@page "/diagnostica"
+@attribute [Authorize(Policy = "admin")]
+<PageTitle>Diagnostica · Civix</PageTitle>
+<div class="subheader">Amministrazione</div>
+<h1>Diagnostica</h1>
+<ServiceStatus @rendermode="InteractiveServer" />

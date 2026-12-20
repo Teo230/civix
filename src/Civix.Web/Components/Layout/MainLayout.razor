@@ -1,20 +1,68 @@
 @inherits LayoutComponentBase
 
-<div class="page bg-body" data-bs-theme="@(_dark ? "dark" : "light")">
-    <header class="navbar">
-        <div class="container-xl">
-            <a class="navbar-brand gap-2" href="/">
-                <span class="avatar avatar-sm bg-blue text-white"><CivixIcon Name="shield" /></span>
-                Civix
-            </a>
-            <CivixIconButton Icon="@(_dark ? "light_mode" : "dark_mode")"
-                             Label="@(_dark ? "Attiva tema chiaro" : "Attiva tema scuro")"
-                             OnClick="() => _dark = !_dark" />
-        </div>
+<div class="shell @(SignedIn ? "private" : "public")">
+    <header class="mast">
+        @if (SignedIn)
+        {
+            <button type="button" class="btn btn-icon toggle" id="toggle" aria-controls="sidebar"
+                    aria-expanded="true" aria-label="Mostra o nascondi menu"><CivixIcon Name="menu" /></button>
+        }
+        <a class="identity" href="/">
+            <img src="@(Brand?.LogoId is Guid logo ? $"/immagini/{logo}" : "/civix-192.png")" alt="" />
+            <span>@(Brand?.Name ?? "Civix")
+                @if (Brand?.Heading is { Length: > 0 }) { <small>@Brand.Heading</small> }
+            </span>
+        </a>
+        <select id="theme" class="form-select w-auto" aria-label="Tema">
+            <option value="auto">Automatico</option>
+            <option value="light">Chiaro</option>
+            <option value="dark">Scuro</option>
+        </select>
+        @if (SignedIn)
+        {
+            <form method="post" action="/azioni/esci">
+                <AntiforgeryToken />
+                <button class="btn btn-icon" title="Esci" aria-label="Esci"><CivixIcon Name="logout" /></button>
+            </form>
+        }
     </header>
-    <main class="container-xl py-5 text-body">@Body</main>
-    <footer class="footer mt-auto">
-        <nav class="container-xl d-flex flex-wrap gap-3" aria-label="Licenza e sorgenti" data-enhance-nav="false">
+    @if (SignedIn)
+    {
+        <nav id="sidebar" aria-label="Menu principale">
+            <details open>
+                <summary>Area di lavoro</summary>
+                <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
+                <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
+            </details>
+            @if (Admin)
+            {
+                <details open>
+                    <summary>Amministrazione</summary>
+                    <NavLink href="/associazione"><CivixIcon Name="domain" />Associazione</NavLink>
+                    <NavLink href="/diagnostica"><CivixIcon Name="monitor_heart" />Diagnostica</NavLink>
+                </details>
+            }
+        </nav>
+        <nav class="mobile-nav" aria-label="Navigazione mobile">
+            <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
+            <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
+            @if (Admin)
+            {
+                <NavLink href="/diagnostica"><CivixIcon Name="monitor_heart" />Stato</NavLink>
+                <details>
+                    <summary><CivixIcon Name="bolt" />Azioni</summary>
+                    <div class="card p-2">
+                        <a href="/associazione">Modifica identità</a>
+                        <a href="/configurazione.json" download>Esporta configurazione</a>
+                    </div>
+                </details>
+            }
+        </nav>
+    }
+    <main id="content">@Body</main>
+    <footer>
+        <nav class="d-flex flex-wrap gap-3" aria-label="Licenza e sorgenti">
+            <span>Civix 0.2.0</span>
             <a href="sorgenti">Codice sorgente</a>
             <a href="licenza">AGPL-3.0-only</a>
             <a href="attribuzioni">Licenze di terzi</a>
@@ -22,12 +70,13 @@
     </footer>
 </div>
 
-@code {
-    private bool _dark;
-}
-
 <div id="blazor-error-ui" data-nosnippet>
-    Si è verificato un errore.
-    <a href="." class="Ricarica">Ricarica</a>
-    <span class="dismiss">🗙</span>
+    Si è verificato un errore. <a href="">Ricarica</a>
 </div>
+
+@code {
+    [CascadingParameter] private Association? Brand { get; set; }
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    private bool SignedIn => Http.User.Identity?.IsAuthenticated == true;
+    private bool Admin => Http.User.IsInRole(Role.Admin);
+}

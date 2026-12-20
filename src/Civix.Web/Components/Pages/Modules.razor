@@ -1,0 +1,28 @@
+@page "/moduli"
+@attribute [Authorize]
+
+<PageTitle>Civix · Panoramica</PageTitle>
+
+<div class="subheader">Protezione civile</div>
+<h1 class="mt-1">Panoramica dei moduli</h1>
+<p class="text-secondary mb-4">Anteprima delle funzionalità previste per la tua associazione.</p>
+
+<div class="row g-3">
+    @foreach (var module in Previews)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <CivixCard Title="@module.Title" Icon="@module.Icon">@module.Description</CivixCard>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly (string Icon, string Title, string Description)[] Previews =
+    [
+        ("groups", "Volontari", "Anagrafica e recapiti del personale."),
+        ("inventory_2", "Materiali e attrezzature", "Inventario e disponibilità delle dotazioni."),
+        ("event", "Attività", "Calendario dei servizi, esercitazioni e presenze."),
+        ("school", "Formazione", "Corsi e percorsi formativi dei volontari."),
+        ("thunderstorm", "Previsioni e segnalazioni", "Previsioni meteo e segnalazioni dal territorio.")
+    ];
+}

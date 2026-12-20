@@ -1,0 +1,38 @@
+@page "/associazione"
+@attribute [Authorize(Policy = "admin")]
+@inject CivixDb Database
+<PageTitle>Associazione · Civix</PageTitle>
+<div class="subheader">Amministrazione</div>
+<h1>Associazione</h1>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <form class="card sheet" method="post" action="/azioni/identita" enctype="multipart/form-data">
+            <AntiforgeryToken />
+            <h2>Identità visiva</h2>
+            @if (Result == "ok") { <p role="status" class="alert alert-success">Modifiche salvate.</p> }
+            @if (Result == "errore") { <p role="alert" class="alert alert-danger">Verifica denominazione, colore e immagini PNG.</p> }
+            <label>Denominazione<input class="form-control" name="name" required maxlength="100" value="@Brand?.Name" /></label>
+            <BrandFields />
+            <button class="btn btn-primary mt-3">Salva modifiche</button>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <section class="card card-body mb-3">
+            <h2>Ruoli iniziali</h2>
+            <ul class="mb-0">@foreach (var role in roles) { <li>@role</li> }</ul>
+        </section>
+        <section class="card card-body">
+            <h2>Trasferisci configurazione</h2>
+            <p>Salva identità, immagini, ruoli e pianificazione per il primo avvio su un server vuoto. Le credenziali sono escluse.</p>
+            <a class="btn" href="/configurazione.json" download>Esporta configurazione</a>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private Association? Brand { get; set; }
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+    private string[] roles = [];
+    protected override async Task OnInitializedAsync() =>
+        roles = await Database.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync();
+}

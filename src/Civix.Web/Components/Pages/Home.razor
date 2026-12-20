@@ -1,27 +1,54 @@
 @page "/"
 
-<PageTitle>Civix · Panoramica</PageTitle>
-
-<div class="subheader">Protezione civile</div>
-<h1 class="mt-1">Panoramica dei moduli</h1>
-<p class="text-secondary mb-4">Anteprima delle funzionalità previste per la tua associazione.</p>
-
-<div class="row g-3">
-    @foreach (var module in Modules)
-    {
-        <div class="col-12 col-md-6 col-lg-4">
-            <CivixCard Title="@module.Title" Icon="@module.Icon">@module.Description</CivixCard>
+@if (Brand is null)
+{
+    <PageTitle>Prima configurazione · Civix</PageTitle>
+    <Setup Result="@Result" />
+}
+else if (!Http.User.Identity!.IsAuthenticated)
+{
+    <PageTitle>Accedi · @Brand.Name</PageTitle>
+    <div class="access">
+        <div class="intro">
+            <div class="eyebrow">Civix / Protezione civile</div>
+            <h1>@Brand.Name</h1>
+            <p>@Brand.Heading</p>
         </div>
-    }
-</div>
+        <form class="sheet" method="post" action="/azioni/accedi">
+            <AntiforgeryToken />
+            <h2>Accedi a Civix</h2>
+            @if (Result == "creato") { <p class="alert alert-success">Configurazione completata. Accedi con il nuovo account.</p> }
+            @if (Result == "accesso") { <p role="alert" class="alert alert-danger">Email o password errata.</p> }
+            <label>Email<input class="form-control" name="email" type="email" autocomplete="username" required /></label>
+            <label>Password<input class="form-control" name="password" type="password" autocomplete="current-password" required /></label>
+            <button class="btn btn-primary w-100">Accedi</button>
+        </form>
+    </div>
+}
+else
+{
+    <PageTitle>Home · @Brand.Name</PageTitle>
+    <div class="subheader">Area di lavoro</div>
+    <h1>@Brand.Name</h1>
+    <p class="text-secondary">@Http.User.Identity.Name · @Role.Admin</p>
+    <div class="row g-3">
+        @if (Http.User.IsInRole(Role.Admin))
+        {
+            <div class="col-md-6"><a class="card-link" href="/associazione">
+                <CivixCard Icon="domain" Title="Associazione">Aggiorna il logo, i colori e l’intestazione.</CivixCard>
+            </a></div>
+            <div class="col-md-6"><a class="card-link" href="/diagnostica">
+                <CivixCard Icon="monitor_heart" Title="Diagnostica">Controlla i servizi, le pianificazioni e i log.</CivixCard>
+            </a></div>
+        }
+        <div class="col-md-6"><a class="card-link" href="/moduli">
+            <CivixCard Icon="grid_view" Title="Panoramica dei moduli">Esplora le funzioni previste per i volontari.</CivixCard>
+        </a></div>
+    </div>
+}
 
 @code {
-    private static readonly (string Icon, string Title, string Description)[] Modules =
-    [
-        ("groups", "Volontari", "Anagrafica e recapiti del personale."),
-        ("inventory_2", "Materiali e attrezzature", "Inventario e disponibilità delle dotazioni."),
-        ("event", "Attività", "Calendario dei servizi, esercitazioni e presenze."),
-        ("school", "Formazione", "Corsi e percorsi formativi dei volontari."),
-        ("thunderstorm", "Previsioni e segnalazioni", "Previsioni meteo e segnalazioni dal territorio.")
-    ];
+    [CascadingParameter] private Association? Brand { get; set; }
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
 }

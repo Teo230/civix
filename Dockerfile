@@ -12,7 +12,8 @@ LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/Teo230/civix"
 WORKDIR /app
 COPY --from=build /out/ ./
-RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown app:app /home/app/.aspnet/DataProtection-Keys
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys /data/files \
+    && chown app:app /home/app/.aspnet/DataProtection-Keys /data/files
 ENV ASPNETCORE_HTTP_PORTS=8080
 USER app
 EXPOSE 8080
