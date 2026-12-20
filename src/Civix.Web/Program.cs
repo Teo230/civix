@@ -39,9 +39,9 @@ if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
         .ProtectKeysWithDpapi(protectToLocalMachine: true);
 }
 #if DEBUG
-else if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Civix:LocalDebug"))
+else if (builder.Environment.IsDevelopment())
 {
-    await LocalDebug.ConfigureAsync(builder);
+    await DevelopmentSetup.ConfigureAsync(builder);
 }
 #endif
 

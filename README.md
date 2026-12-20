@@ -128,12 +128,18 @@ Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’inst
 
 ### Debug in Visual Studio o da terminale
 
-Servono l’SDK .NET 10 e PostgreSQL locale attivo su `127.0.0.1:5432`. I profili `http` e `https` impostano l’ambiente `Development`. In una build Debug, `Civix:LocalDebug` in [appsettings.Development.json](src/Civix.Web/appsettings.Development.json) abilita il database e il ruolo dedicati `civix_debug`. Il server web e lo scheduler girano in primo piano senza richiedere l’installazione del servizio Windows.
+Servono l’SDK .NET 10 e PostgreSQL locale attivo su `127.0.0.1:5432`. I profili `http` e `https` impostano l’ambiente `Development`, che carica [appsettings.Development.json](src/Civix.Web/appsettings.Development.json). Con la build `Debug` in questo ambiente, Civix usa il database e il ruolo dedicati `civix_debug`. Il server web e lo scheduler girano in primo piano senza richiedere l’installazione del servizio Windows.
 
 Su un PC nuovo avvia la prima volta da terminale nella radice del repository
 
 ```powershell
-dotnet run --project src/Civix.Web
+dotnet run --project src/Civix.Web -c Debug
+```
+
+Per scegliere anche l’ambiente e l’indirizzo dalla riga di comando, puoi ignorare i profili di avvio
+
+```powershell
+dotnet run --project src/Civix.Web -c Debug --no-launch-profile -e DOTNET_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://localhost:5194
 ```
 
 Al primo avvio inserisci la password di `postgres` alla richiesta con input nascosto. Civix crea il database, genera una password per il ruolo di sviluppo e applica le migrazioni. Se trova già il ruolo o il database senza le corrispondenti credenziali locali, si ferma prima di modificarli.
@@ -150,11 +156,11 @@ Per usare i punti di interruzione, ferma l’eventuale processo nel terminale co
 
 ### Connessione configurata manualmente
 
-Usa l’SDK .NET 10 e un database PostgreSQL di sviluppo dedicato. Imposta `ConnectionStrings__Civix` sulla stringa di connessione Npgsql e `Setup__Token` su un codice casuale di almeno 24 caratteri. Scegli per `Civix__Storage` una directory persistente esterna al checkout. Dalla radice esegui
+Per usare una connessione manuale anche con la build Debug, scegli un ambiente diverso da `Development`, ad esempio `Staging`. Imposta `ConnectionStrings__Civix` sulla stringa di connessione Npgsql di un database di prova e `Setup__Token` su un codice casuale di almeno 24 caratteri. Scegli per `Civix__Storage` una directory persistente esterna al checkout. Dalla radice esegui
 
 ```sh
 dotnet build Civix.slnx
-dotnet run --project src/Civix.Web -- --Civix:LocalDebug=false
+dotnet run --project src/Civix.Web -c Debug -e DOTNET_ENVIRONMENT=Staging
 ```
 
 Apri [Civix in locale](http://localhost:5194). Il monolite **Civix.Web** separa installazione, persistenza EF Core, servizi in background e componenti Blazor. **Civix.UI** contiene componenti e risorse grafiche locali. Per generare una migrazione usa `dotnet ef migrations add Nome -p src/Civix.Web -o Persistence/Migrations` con dotnet-ef 10.

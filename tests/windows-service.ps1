@@ -26,6 +26,9 @@ function Test-CivixDebug([switch] $FirstStart) {
     $process = [Diagnostics.Process]::new()
     $process.StartInfo.FileName = (Get-Command dotnet.exe).Source
     $process.StartInfo.Arguments = 'run --project src/Civix.Web -c Debug --no-build'
+    if (!$FirstStart) {
+        $process.StartInfo.Arguments += ' --no-launch-profile -e DOTNET_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://localhost:5194'
+    }
     $process.StartInfo.UseShellExecute = $false
     $process.StartInfo.RedirectStandardInput = $true
     # A debug run must never inherit the service database or unattended setup.
@@ -37,7 +40,7 @@ function Test-CivixDebug([switch] $FirstStart) {
         $process.StandardInput.Close()
         $debugPage = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
         if ($process.HasExited -or ($debugPage -join '') -notmatch 'id="wizard"') {
-            throw 'The default development launch must use its own empty database.'
+            throw 'Development must use its own empty database.'
         }
         $owner = Invoke-TestPostgres "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='civix_debug'"
         if ($owner -ne 'civix_debug') { throw 'Unexpected debug database owner.' }

@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Civix.Web.Installation;
 
-internal static class LocalDebug
+internal static class DevelopmentSetup
 {
     public static async Task ConfigureAsync(WebApplicationBuilder builder)
     {
