@@ -18,7 +18,14 @@ const context = await chromium.launchPersistentContext('', {
 try {
     const page = await context.newPage();
     page.on('pageerror', error => console.error(error.message));
-    page.on('requestfailed', request => console.warn(request.url(), request.failure()?.errorText));
+    page.on('console', message => {
+        if (['error', 'warning'].includes(message.type())) console.warn(message.text().split('?')[0]);
+    });
+    page.on('response', r => {
+        const path = new URL(r.url()).pathname;
+        if (path.includes('/_blazor') || path.includes('blazor.web') || r.status() >= 500)
+            console.log(path, r.status(), r.headers()['content-type']);
+    });
     page.setDefaultTimeout(15000);
     const input = key => page.locator('[name="' + key + '"]');
     const click = text => page.getByRole('button', { name: text }).click();
@@ -95,6 +102,7 @@ try {
     await visible('Connesso');
     await visible('Scrivibile');
     await page.getByText(/Schema PostgreSQL e archivio verificati/).waitFor();
+    await page.locator('#refresh:enabled').waitFor();
     await click('Aggiorna');
     for (let attempt = 0; attempt < 12 && !await page.getByText(/Regolare/).isVisible(); attempt++) {
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -109,6 +117,16 @@ try {
     const cdp = await context.newCDPSession(page);
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
     assert.deepEqual(installabilityErrors, []);
+    if (stage === 'new' && process.env.CI) {
+        const manifestId = url + '/';
+        await cdp.send('PWA.install', { manifestId, installUrlOrBundleUrl: manifestId });
+        try {
+            const app = await cdp.send('PWA.launch', { manifestId });
+            assert(app.targetId);
+        } finally {
+            await cdp.send('PWA.uninstall', { manifestId });
+        }
+    }
     if (stage !== 'env') {
         const image = await context.request.get(await page.locator('.identity img').getAttribute('src'));
         assert.deepEqual(await image.body(), logo);

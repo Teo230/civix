@@ -6,7 +6,7 @@
 <div class="card card-body mb-3">
     <div class="d-flex align-items-center justify-content-between">
         <h2 class="m-0">Servizi</h2>
-        <button class="btn" @onclick="Refresh" disabled="@busy">Aggiorna</button>
+        <button id="refresh" class="btn" @onclick="Refresh" disabled="@(busy || !RendererInfo.IsInteractive)">Aggiorna</button>
     </div>
     <dl class="services" aria-live="polite">
         <dt>Web</dt><dd>Attivo · @System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>

@@ -67,7 +67,7 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.Use(async (http, next) =>
 {
     http.Response.Headers.XContentTypeOptions = "nosniff";
-    http.Response.Headers.CacheControl = "no-store";
+    http.Response.Headers.CacheControl = "no-cache, no-store";
     await next();
 });
 app.UseRateLimiter();
