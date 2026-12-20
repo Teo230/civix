@@ -25,6 +25,8 @@ jobs:
           gh auth setup-git
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+          mkdir -p src/Civix.Web/Distribution
+          git archive --format=zip --prefix=civix/ HEAD > src/Civix.Web/Distribution/civix-source.zip
       - name: Prepare browser tests
         working-directory: tests
         run: |

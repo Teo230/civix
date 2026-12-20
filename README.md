@@ -140,7 +140,18 @@ Su Linux con Docker, Compose v2, Bash, Node.js 22+, npm, OpenSSL e curl esegui
 bash tests/compose.sh
 ```
 
-La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. I quattro scenari devono restituire `new OK`, `restart OK`, `restore OK` ed `env OK`. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete.
+La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete. Su GitHub Actions Chromium installa, avvia e rimuove la PWA in un profilo temporaneo.
+
+### Esito delle prove 0.2.0
+
+La [verifica del commit ec566c7](https://github.com/Teo230/civix/actions/runs/50658513041) ha superato i quattro scenari su entrambi i runner. Le prove mobile usano la finestra ridimensionata di Chromium. Restano da verificare i dispositivi fisici e le configurazioni di rete di ogni sede.
+
+| Scenario | Risultato osservato | Linux [AMD64](https://github.com/Teo230/civix/actions/runs/50658513041/job/156315847547) | Linux [ARM64](https://github.com/Teo230/civix/actions/runs/50658513041/job/156315847920) |
+| --- | --- | --- | --- |
+| `new` | Rifiutato il codice errato, creato il primo amministratore, eseguito il controllo degli allegati e avviata la PWA | OK | OK |
+| `restart` | Dopo `down` e `up` sono rimasti gli stessi dati, immagini, ruoli e prossimo controllo | OK | OK |
+| `restore` | Rifiutata una versione incompatibile, poi ripristinata la configurazione su volumi nuovi | OK | OK |
+| `env` | Configurazione automatica e accesso alla diagnostica riusciti | OK | OK |
 
 ### Risorse grafiche
 

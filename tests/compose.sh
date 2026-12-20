@@ -28,12 +28,19 @@ docker compose --env-file /dev/null config -q
 docker build -t "ghcr.io/teo230/civix:$CIVIX_VERSION" .
 compose pull db
 start
+curl -fsS "$TEST_URL/licenza" | cmp LICENSE -
+curl -fsS "$TEST_URL/attribuzioni" | cmp THIRD-PARTY-NOTICES.md -
+if [[ -f src/Civix.Web/Distribution/civix-source.zip ]]; then
+  curl -fsS "$TEST_URL/sorgenti" | cmp src/Civix.Web/Distribution/civix-source.zip -
+fi
 node tests/smoke.mjs new
 compose down
+export CIVIX_SETUP_TOKEN=""
 start
 node tests/smoke.mjs restart
 compose down
 project=restore
+export CIVIX_SETUP_TOKEN=$(openssl rand -hex 32)
 start
 node tests/smoke.mjs restore
 compose down

@@ -1,4 +1,5 @@
 [hidden] { display: none !important; }
+h1:focus { outline: none; }
 body { margin: 0; background: var(--tblr-bg-surface-secondary); }
 .shell { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
 .shell.private { grid-template-columns: 15rem minmax(0,1fr); }
@@ -55,7 +56,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .intro, .sheet { padding: 1.35rem; }
     .intro h1 { font-size: 1.65rem; margin: .8rem 0; }
     .intro h1 br { display: none; }
-    .intro h1 br::after { content: " "; }
     .intro p { display: none; }
     #steps { margin: .75rem 0 0; }
     .mobile-nav { display: flex; position: fixed; inset: auto 0 0; background: var(--tblr-bg-surface); z-index: 20; justify-content: space-evenly; border-top: 1px solid var(--tblr-border-color); padding-bottom: env(safe-area-inset-bottom); }

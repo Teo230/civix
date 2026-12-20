@@ -18,14 +18,6 @@ const context = await chromium.launchPersistentContext('', {
 try {
     const page = await context.newPage();
     page.on('pageerror', error => console.error(error.message));
-    page.on('console', message => {
-        if (['error', 'warning'].includes(message.type())) console.warn(message.text().split('?')[0]);
-    });
-    page.on('response', r => {
-        const path = new URL(r.url()).pathname;
-        if (path.includes('/_blazor') || path.includes('blazor.web') || r.status() >= 500)
-            console.log(path, r.status(), r.headers()['content-type']);
-    });
     page.setDefaultTimeout(15000);
     const input = key => page.locator('[name="' + key + '"]');
     const click = text => page.getByRole('button', { name: text }).click();
@@ -94,12 +86,24 @@ try {
     await page.locator('#toggle').click();
     await page.locator('#sidebar').getByText('Associazione').click();
     await visible('Volontario');
+    if (stage === 'new') {
+        await input('heading').fill('Nucleo di prova');
+        await input('color').fill('#206040');
+        await submit('/azioni/identita');
+        await visible('Modifiche salvate.');
+    }
+    if (stage !== 'env') {
+        await visible('Nucleo di prova');
+        assert.equal(await input('color').inputValue(), '#206040');
+    }
     await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('#theme').selectOption('dark');
     await page.locator('.mobile-nav summary').click();
     await visible('Modifica identità');
     await page.locator('.mobile-nav summary').click();
     await page.locator('.mobile-nav').getByText('Stato').click();
     await visible('Connesso');
+    assert.equal(await page.locator('html').getAttribute('data-bs-theme'), 'dark');
     await visible('Scrivibile');
     await page.getByText(/Schema PostgreSQL e archivio verificati/).waitFor();
     await page.locator('#refresh:enabled').waitFor();
@@ -117,7 +121,7 @@ try {
     const cdp = await context.newCDPSession(page);
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
     assert.deepEqual(installabilityErrors, []);
-    if (stage === 'new' && process.env.CI) {
+    if (stage === 'new' && process.env.GITHUB_ACTIONS) {
         const manifestId = url + '/';
         await cdp.send('PWA.install', { manifestId, installUrlOrBundleUrl: manifestId });
         try {
@@ -141,7 +145,12 @@ try {
             assert.deepEqual(snapshot.Brand, original.Brand);
             assert.deepEqual(snapshot.Roles.sort(), original.Roles.sort());
             assert.equal(snapshot.Schedule.IntervalMinutes, original.Schedule.IntervalMinutes);
-            assert.equal(snapshot.Schedule.NextRunUtc, original.Schedule.NextRunUtc);
+            if (Date.parse(original.Schedule.NextRunUtc) > Date.now()) {
+                assert.equal(snapshot.Schedule.NextRunUtc, original.Schedule.NextRunUtc);
+            } else {
+                assert(Date.parse(snapshot.Schedule.LastRunUtc) >= Date.parse(original.Schedule.NextRunUtc));
+                assert.equal(snapshot.Schedule.Succeeded, true);
+            }
         }
     }
     await page.locator('.mobile-nav').getByText('Moduli').click();
