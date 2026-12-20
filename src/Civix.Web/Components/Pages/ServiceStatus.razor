@@ -21,8 +21,16 @@
     </dl>
 </div>
 <section class="card card-body">
-    <h2>Log Docker · web</h2>
-    <p>Ultimi 50 eventi operativi di questa istanza. Per i log completi usa <code>docker compose logs web db</code> sul server.</p>
+    <h2>Log del servizio web</h2>
+    <p>Ultimi 50 eventi operativi di questa istanza.</p>
+    @if (Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService())
+    {
+        <p>Nel Visualizzatore eventi di Windows apri il registro Applicazione e filtra per origine Civix.</p>
+    }
+    else if (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true")
+    {
+        <p>Per i log completi usa <code>docker compose logs web db</code> sul server.</p>
+    }
     <pre class="m-0">@string.Join(Environment.NewLine, entries)</pre>
 </section>
 

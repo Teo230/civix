@@ -33,12 +33,12 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
 {
     public const string DefaultRoles = "Coordinatore, Volontario";
 
-    public async Task InitializeAsync(IConfiguration config)
+    public async Task InitializeAsync(IConfiguration config, CancellationToken cancellationToken)
     {
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync(cancellationToken);
         files.Probe();
         log.Write("Schema PostgreSQL e archivio verificati");
-        if (await db.Associations.AnyAsync()) return;
+        if (await db.Associations.AnyAsync(cancellationToken)) return;
 
         var setup = config.GetSection("Setup");
         if (string.IsNullOrEmpty(setup["Email"]) && string.IsNullOrEmpty(setup["Password"])
@@ -53,7 +53,7 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
         if (setup["Restore"] is { Length: > 0 } path)
         {
             if (new FileInfo(path).Length > Snapshot.Limit) throw new InvalidDataException();
-            snapshot = Snapshot.Read(await File.ReadAllBytesAsync(path));
+            snapshot = Snapshot.Read(await File.ReadAllBytesAsync(path, cancellationToken));
         }
         else
         {

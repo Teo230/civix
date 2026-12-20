@@ -13,6 +13,8 @@ The two license files are also served under `/_content/Civix.UI/`. Tabler is bui
 
 ## Framework, templates and container
 
+The application uses [Microsoft.Extensions.Hosting.WindowsServices and System.ServiceProcess.ServiceController 10.0.16](https://github.com/dotnet/runtime) (MIT, Microsoft Corporation, unmodified). The self-contained Windows package includes .NET and ASP.NET Core runtime packs. Keep the corresponding licenses and third-party notices under `app/notices`.
+
 Civix uses ASP.NET Core, including Blazor framework assets and adapted template files. The SDK resolves Microsoft.AspNetCore.App.Internal.Assets (MIT) for the selected .NET 10 patch. See the [ASP.NET Core repository](https://github.com/dotnet/aspnetcore) and [runtime notices](https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT).
 
 The Dockerfile builds with the Microsoft .NET SDK and runs on the ASP.NET Core 10 image. The SDK build stage is separate from the runtime. Microsoft's distribution terms, the operating system packages and their notices remain applicable independently. Retain the notices shipped under /usr/share/dotnet and the package copyright files in the runtime image. Review the resolved image digest and its components for each release.

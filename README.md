@@ -34,6 +34,10 @@ Per preparare un’esercitazione, il coordinatore consulta i percorsi formativi 
 
 In una piccola associazione, una sola persona può seguire l’intera organizzazione. In una realtà più grande, i responsabili della formazione, del magazzino e delle attività possono fare riferimento alle stesse informazioni.
 
+## Installazione come servizio Windows
+
+Su Windows x64 puoi installare Civix come servizio ad avvio automatico, con PostgreSQL locale o remoto. Il pacchetto ZIP include il runtime .NET e lo script PowerShell. Consulta la [guida Windows](windows/README.md) per preparare il pacchetto, installarlo, aggiornarlo e rimuoverlo.
+
 ## Installazione su Linux AMD64 e ARM64
 
 Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Per provare il branch prima della release, dalla radice del checkout esegui questi comandi in una cartella senza un file `.env` preesistente.

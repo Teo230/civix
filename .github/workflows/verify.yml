@@ -8,6 +8,29 @@ on:
 permissions:
   contents: read
 jobs:
+  windows-service:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SHA-256 revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -b main
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Build Windows x64 package
+        run: ./windows/Publish-Windows.ps1
+      - name: Prepare browser tests
+        working-directory: tests
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --no-shell chromium
+      - name: Install, start and restart Civix as a Windows service
+        run: ./tests/windows-service.ps1
   compose:
     strategy:
       fail-fast: false

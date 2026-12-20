@@ -3,12 +3,35 @@ using Civix.Web.Installation;
 using Civix.Web.Operations;
 using Civix.Web.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting.WindowsServices;
+using Microsoft.Extensions.Logging.EventLog;
 using Npgsql;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+
+if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
+{
+    var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Civix");
+    builder.Configuration.AddJsonFile(Path.Combine(data, "service.json"), optional: false, reloadOnChange: false);
+    builder.Configuration["Civix:Storage"] = Path.Combine(data, "files");
+    builder.Services.AddWindowsService(options => options.ServiceName = "Civix");
+    builder.Services.Configure<EventLogSettings>(options =>
+    {
+        if (OperatingSystem.IsWindows()) options.SourceName = "Civix";
+    });
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Civix")
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data, "keys")))
+        .ProtectKeysWithDpapi(protectToLocalMachine: true);
+}
 
 var connection = builder.Configuration.GetConnectionString("Civix") ??
     new NpgsqlConnectionStringBuilder
@@ -22,6 +45,7 @@ builder.Services.AddScoped<Installer>();
 builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
 builder.Services.AddSingleton<AttachmentStore>();
 builder.Services.AddSingleton<ServiceLog>();
+builder.Services.AddHostedService<DatabaseInitialization>();
 builder.Services.AddHostedService<Scheduler>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
@@ -53,8 +77,6 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
-await using (var scope = app.Services.CreateAsyncScope())
-    await scope.ServiceProvider.GetRequiredService<Installer>().InitializeAsync(app.Configuration);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
