@@ -6,7 +6,7 @@ Chi può partecipare alla prossima esercitazione? Quali attrezzature sono dispon
 
 Civix nasce per aiutare chi coordina l’associazione a trovare queste risposte in un unico posto, dalla gestione quotidiana alla preparazione delle attività sul territorio.
 
-[Prova la demo](https://civix-demo.teo230-homelab.dev/) · [Consulta la roadmap](ROADMAP.md) · [Wiki](https://github.com/Teo230/civix/wiki) · [Progetto GitHub](https://github.com/Teo230/civix/projects)
+[Demo online](https://civix-demo.teo230-homelab.dev/) **solo su invito Cloudflare** · [Consulta la roadmap](ROADMAP.md) · [Wiki](https://github.com/Teo230/civix/wiki) · [Progetto GitHub](https://github.com/Teo230/civix/projects)
 
 ## Licenza e comunità
 

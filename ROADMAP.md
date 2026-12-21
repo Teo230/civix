@@ -1,6 +1,6 @@
 # Roadmap di Civix
 
-[Demo](https://civix-demo.teo230-homelab.dev/) · [Wiki](https://github.com/Teo230/civix/wiki) · [Milestone](https://github.com/Teo230/civix/milestones) · [Projects](https://github.com/Teo230/civix/projects) · [Release](https://github.com/Teo230/civix/releases)
+[Demo online](https://civix-demo.teo230-homelab.dev/) **solo su invito Cloudflare** · [Wiki](https://github.com/Teo230/civix/wiki) · [Milestone](https://github.com/Teo230/civix/milestones) · [Projects](https://github.com/Teo230/civix/projects) · [Release](https://github.com/Teo230/civix/releases)
 
 La serie **0.1.x** è un’anteprima dei moduli. Il primo traguardo operativo è la **1.0.0**. Un’associazione potrà installare Civix sul proprio server, invitare i volontari, organizzare un intervento e verificare le ore svolte da ciascuno.
 

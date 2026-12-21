@@ -10,6 +10,6 @@ I manutentori valutano il problema nel canale privato, concordano eventuali veri
 
 ## Versioni e installazioni
 
-La serie 0.1.x è una demo senza autenticazione. Usa soltanto dati fittizi. Per le verifiche parti dall’[ultima release](https://github.com/Teo230/civix/releases/latest) e specifica se il problema riguarda anche il codice in sviluppo. Non è previsto un ramo di manutenzione separato per ogni versione storica.
+La demo online è accessibile solo su invito Cloudflare. La versione 0.1.x di Civix non include un sistema di autenticazione interno. Usa soltanto dati fittizi. Per le verifiche parti dall’[ultima release](https://github.com/Teo230/civix/releases/latest) e specifica se il problema riguarda anche il codice in sviluppo. Non è previsto un ramo di manutenzione separato per ogni versione storica.
 
 Mantieni separati sorgenti pubblicabili, segreti e dati di esercizio. Non inserire mai nel repository o negli archivi dei sorgenti chiavi di protezione dati, configurazioni locali riservate, backup o allegati dei volontari. Per i rischi specifici di un’installazione contatta anche chi la gestisce.
