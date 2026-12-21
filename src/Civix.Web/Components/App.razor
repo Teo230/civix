@@ -1,4 +1,4 @@
-@inject IDbContextFactory<CivixDb> Factory
+@inject IAssociationQueries Queries
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -32,12 +32,11 @@
 </html>
 
 @code {
-    private Association? association;
+    private AssociationView? association;
     private bool loaded;
     protected override async Task OnInitializedAsync()
     {
-        await using var db = await Factory.CreateDbContextAsync();
-        association = await db.Associations.AsNoTracking().SingleOrDefaultAsync();
+        association = await Queries.GetIdentityAsync();
         loaded = true;
     }
 }

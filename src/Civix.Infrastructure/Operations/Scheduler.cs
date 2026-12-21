@@ -1,7 +1,9 @@
-using Civix.Web.Persistence;
+using Civix.Domain.Entities;
+using Civix.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 
-namespace Civix.Web.Operations;
+namespace Civix.Infrastructure.Operations;
 
 public sealed class Scheduler(IDbContextFactory<CivixDb> factory, AttachmentStore files, ServiceLog log)
     : BackgroundService

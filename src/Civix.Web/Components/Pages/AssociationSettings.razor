@@ -1,6 +1,6 @@
 @page "/associazione"
 @attribute [Authorize(Policy = "admin")]
-@inject IDbContextFactory<CivixDb> Factory
+@inject IAssociationQueries Queries
 <PageTitle>Associazione · Civix</PageTitle>
 <div class="subheader">Amministrazione</div>
 <h1>Associazione</h1>
@@ -42,12 +42,11 @@
 </div>
 
 @code {
-    [CascadingParameter] private Association? Brand { get; set; }
+    [CascadingParameter] private AssociationView? Brand { get; set; }
     [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
     private string[] roles = [];
     protected override async Task OnInitializedAsync()
     {
-        await using var db = await Factory.CreateDbContextAsync();
-        roles = await db.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync();
+        roles = await Queries.GetRolesAsync();
     }
 }

@@ -1,6 +1,4 @@
-@inject IDbContextFactory<CivixDb> Factory
-@inject ServiceLog Log
-@inject AttachmentStore Files
+@inject IServiceDiagnostics Diagnostics
 @inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider Auth
 
 <div class="card card-body mb-3">
@@ -48,10 +46,12 @@
         busy = true;
         try
         {
-            await using var db = await Factory.CreateDbContextAsync();
-            job = await db.Schedules.AsNoTracking().SingleOrDefaultAsync(s => s.Name == Schedule.FileCheck);
-            database = "Connesso";
-            status = job switch
+            var report = await Diagnostics.ReadAsync();
+            job = report.Schedule;
+            database = report.Connected ? "Connesso" : "Non raggiungibile";
+            storage = report.Writable ? "Scrivibile" : "Non accessibile";
+            entries = report.Entries;
+            status = !report.Connected ? "Non disponibile" : job switch
             {
                 null => "Non configurato",
                 _ when job.NextRunUtc < DateTime.UtcNow.AddSeconds(-30) => "In ritardo",
@@ -60,15 +60,6 @@
                 _ => "In attesa"
             };
         }
-        catch (Npgsql.NpgsqlException)
-        {
-            database = "Non raggiungibile";
-            status = "Non disponibile";
-            job = null;
-        }
-        try { Files.Probe(); storage = "Scrivibile"; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { storage = "Non accessibile"; }
-        entries = Log.Recent();
-        busy = false;
+        finally { busy = false; }
     }
 }

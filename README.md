@@ -120,6 +120,21 @@ Senza archivio una build locale rimanda al repository Civix. Includi sempre lo Z
 
 ## Sviluppo locale
 
+### Struttura della solution
+
+La struttura segue le [linee guida di CleanArchitectureWithBlazorServer](https://github.com/neozhu/CleanArchitectureWithBlazorServer/blob/main/AGENTS.md). Civix mantiene .NET 10, il proprio host Blazor Server, la libreria Razor condivisa e il solo provider PostgreSQL.
+
+| Progetto | Responsabilità |
+| --- | --- |
+| Civix.Domain | Entità e regole condivise, senza dipendenze da altri progetti |
+| Civix.Application | Casi d’uso, DTO e interfacce organizzati per funzionalità |
+| Civix.Infrastructure | PostgreSQL, persistenza EF, autenticazione, allegati, audit e servizi in background |
+| Civix.Migrators.PostgreSQL | Migrazioni e snapshot EF Core |
+| Civix.Web | Avvio, composizione dei servizi, pagine Blazor ed endpoint HTTP |
+| Civix.UI | Componenti Razor condivisi e risorse grafiche |
+
+Esegui `dotnet test Civix.slnx` per verificare le regole di dominio, i casi d’uso e la corrispondenza tra modello e migrazioni senza collegarti al database. Vedi [AGENTS.md](AGENTS.md) e [civix-development](.agents/skills/civix-development/SKILL.md) per le convenzioni di sviluppo e formattazione.
+
 ### Configurazione
 
 [appsettings.json](src/Civix.Web/appsettings.json) elenca i parametri di Civix. [appsettings.Development.json](src/Civix.Web/appsettings.Development.json) seleziona PostgreSQL su `127.0.0.1:5432`, database e ruolo `civix_debug`. I profili `http` e `https` impostano `Development`. La scelta dell’ambiente è indipendente da `-c Debug` e `-c Release`.
@@ -160,7 +175,11 @@ Per avviare senza profilo e specificare l’ambiente da terminale
 dotnet run --project src/Civix.Web --no-launch-profile -e DOTNET_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://localhost:5194
 ```
 
-Le variabili d’ambiente e gli argomenti da riga di comando prevalgono sugli User Secrets e sui file JSON. Verifica l’eventuale `ConnectionStrings__Civix` ereditata dalla shell prima dell’avvio. Per generare una migrazione usa `dotnet ef migrations add Nome -p src/Civix.Web -o Persistence/Migrations` con dotnet-ef 10.
+Le variabili d’ambiente e gli argomenti da riga di comando prevalgono sugli User Secrets e sui file JSON. Verifica l’eventuale `ConnectionStrings__Civix` ereditata dalla shell prima dell’avvio. Per generare una migrazione usa dotnet-ef 10 dalla radice.
+
+```sh
+dotnet ef migrations add Nome -p src/Migrators/Civix.Migrators.PostgreSQL -s src/Civix.Web -c CivixDb -o Migrations
+```
 
 ### Prova ripetibile 0.2.0
 

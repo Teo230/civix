@@ -14,10 +14,12 @@ Crea un branch temporaneo da `main`. Scrivi codice, commenti e messaggi di commi
 
 ```sh
 dotnet build Civix.slnx
+dotnet test Civix.slnx --no-build
+dotnet format whitespace Civix.slnx --no-restore --verify-no-changes
 dotnet run --project src/Civix.Web
 ```
 
-Per il primo avvio con PostgreSQL e per eseguire il debug con F5 segui la [guida allo sviluppo locale](README.md#sviluppo-locale). Verifica la panoramica, il cambio tema e il collegamento ai sorgenti. Per una modifica a Docker segui anche la [verifica di distribuzione](README.md#distribuzione-docker). Aggiungi prove ripetibili per il comportamento modificato, compresi casi negativi e permessi quando pertinenti.
+Per il primo avvio con PostgreSQL e per eseguire il debug con F5 segui la [guida allo sviluppo locale](README.md#sviluppo-locale). Consulta [AGENTS.md](AGENTS.md) per i confini dei progetti e le convenzioni. Per modifiche all’interfaccia verifica la panoramica, il cambio tema e il collegamento ai sorgenti. Per una modifica a Docker segui anche la [verifica di distribuzione](README.md#distribuzione-docker). Aggiungi prove ripetibili per il comportamento modificato, compresi casi negativi e permessi quando pertinenti.
 
 ## Diritti e dipendenze
 

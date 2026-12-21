@@ -1,11 +1,14 @@
 using System.Security.Cryptography;
+using Civix.Application.Features.Associations;
+using Civix.Domain.Entities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
-namespace Civix.Web.Persistence;
+namespace Civix.Infrastructure.Persistence;
 
 public sealed class AttachmentStore(IConfiguration configuration, IHostEnvironment environment)
 {
-    public const int Limit = 1024 * 1024;
     private readonly string root = configuration["Civix:Storage"] ?? DefaultStorage(environment);
     internal string AuditDirectory => Path.Combine(root, "audit");
 
@@ -30,7 +33,7 @@ public sealed class AttachmentStore(IConfiguration configuration, IHostEnvironme
 
     public async Task<Attachment> WriteAsync(string name, byte[] png)
     {
-        if (png.Length is < 24 or > Limit || !png.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+        if (png.Length is < 24 or > Branding.ImageLimit || !png.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
             throw new InvalidDataException();
 
         var file = new Attachment

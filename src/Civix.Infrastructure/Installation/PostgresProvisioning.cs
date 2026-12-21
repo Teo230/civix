@@ -1,10 +1,10 @@
 using System.Text;
 using Npgsql;
 
-namespace Civix.Web.Installation;
+namespace Civix.Infrastructure.Installation;
 
 // Neither credential belongs in command-line arguments.
-internal static class PostgresProvisioning
+public static class PostgresProvisioning
 {
     public static async Task<int> RunAsync(string port)
     {

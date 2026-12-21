@@ -75,7 +75,7 @@
 </div>
 
 @code {
-    [CascadingParameter] private Association? Brand { get; set; }
+    [CascadingParameter] private AssociationView? Brand { get; set; }
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     private bool SignedIn => Http.User.Identity?.IsAuthenticated == true;
     private bool Admin => Http.User.IsInRole(Role.Admin);

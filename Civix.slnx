@@ -1,6 +1,26 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".agents/skills/civix-development/SKILL.md" />
+    <File Path="AGENTS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Dockerfile" />
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Civix.Application/Civix.Application.csproj" />
+    <Project Path="src/Civix.Domain/Civix.Domain.csproj" />
+    <Project Path="src/Civix.Infrastructure/Civix.Infrastructure.csproj" />
     <Project Path="src/Civix.UI/Civix.UI.csproj" />
     <Project Path="src/Civix.Web/Civix.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Migrators/">
+    <Project Path="src/Migrators/Civix.Migrators.PostgreSQL/Civix.Migrators.PostgreSQL.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Civix.Domain.Tests/Civix.Domain.Tests.csproj" />
+    <Project Path="tests/Civix.Application.Tests/Civix.Application.Tests.csproj" />
+    <Project Path="tests/Civix.Infrastructure.Tests/Civix.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

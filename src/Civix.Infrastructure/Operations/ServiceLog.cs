@@ -1,4 +1,6 @@
-namespace Civix.Web.Operations;
+using Microsoft.Extensions.Logging;
+
+namespace Civix.Infrastructure.Operations;
 
 // Mirror only structured operational events from the web container, never request bodies or secrets.
 public sealed class ServiceLog(ILogger<ServiceLog> logger)

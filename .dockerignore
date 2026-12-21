@@ -3,6 +3,15 @@
 !THIRD-PARTY-NOTICES.md
 !Directory.Build.props
 !src/
+!src/Civix.Domain/
+!src/Civix.Domain/**
+!src/Civix.Application/
+!src/Civix.Application/**
+!src/Civix.Infrastructure/
+!src/Civix.Infrastructure/**
+!src/Migrators/
+!src/Migrators/Civix.Migrators.PostgreSQL/
+!src/Migrators/Civix.Migrators.PostgreSQL/**
 !src/Civix.Web/
 !src/Civix.Web/**
 !src/Civix.UI/

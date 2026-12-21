@@ -1,6 +1,10 @@
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 COPY Directory.Build.props LICENSE THIRD-PARTY-NOTICES.md ./
+COPY src/Civix.Domain/Civix.Domain.csproj src/Civix.Domain/
+COPY src/Civix.Application/Civix.Application.csproj src/Civix.Application/
+COPY src/Civix.Infrastructure/Civix.Infrastructure.csproj src/Civix.Infrastructure/
+COPY src/Migrators/Civix.Migrators.PostgreSQL/Civix.Migrators.PostgreSQL.csproj src/Migrators/Civix.Migrators.PostgreSQL/
 COPY src/Civix.Web/Civix.Web.csproj src/Civix.Web/
 COPY src/Civix.UI/Civix.UI.csproj src/Civix.UI/
 RUN dotnet restore src/Civix.Web/Civix.Web.csproj

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sviluppo Civix"
+  short_description: "Implementa e verifica funzionalità di Civix"
+  default_prompt: "Usa $civix-development per implementare una funzionalità di Civix rispettando i confini dei progetti e la formattazione."

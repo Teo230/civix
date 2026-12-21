@@ -1,13 +1,15 @@
+using Civix.Application.Common.Interfaces;
+using Civix.Application.Features.Associations.Commands;
+using Civix.Domain.Entities;
+using Civix.Infrastructure;
+using Civix.Infrastructure.Installation;
+using Civix.Migrators.PostgreSQL;
 using Civix.Web.Components;
 using Civix.Web.Installation;
-using Civix.Web.Operations;
-using Civix.Web.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Logging.EventLog;
 
@@ -47,14 +49,10 @@ else if (builder.Environment.IsDevelopment())
 var connection = builder.Configuration.GetConnectionString("Civix");
 if (string.IsNullOrWhiteSpace(connection))
     throw new InvalidOperationException("Set ConnectionStrings:Civix in configuration or User Secrets.");
-builder.Services.AddDbContextFactory<CivixDb>(o => o.UseNpgsql(connection));
-builder.Services.AddScoped<Installer>();
-builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
-builder.Services.AddSingleton<AttachmentStore>();
-builder.Services.AddSingleton<SetupAudit>();
-builder.Services.AddSingleton<ServiceLog>();
-builder.Services.AddHostedService<DatabaseInitialization>();
-builder.Services.AddHostedService<Scheduler>();
+builder.Services.AddInfrastructure(connection, PostgreSqlMigrations.AssemblyName);
+builder.Services.AddScoped<ConfigureAssociation>();
+builder.Services.AddScoped<UpdateIdentity>();
+builder.Services.AddScoped<RestoreConfiguration>();
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
@@ -65,9 +63,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.ExpireTimeSpan = TimeSpan.FromHours(4);
     options.Events.OnValidatePrincipal = async context =>
     {
-        var db = context.HttpContext.RequestServices.GetRequiredService<CivixDb>();
+        var accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountService>();
         if (!Guid.TryParse(context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
-            || !await db.Accounts.AnyAsync(a => a.Id == id && a.RoleName == Role.Admin))
+            || !await accounts.IsAdministratorAsync(id))
             context.RejectPrincipal();
     };
 });

@@ -1,13 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
-using Civix.Web.Operations;
-using Civix.Web.Persistence;
+using Civix.Application.Common.Interfaces;
+using Civix.Application.Features.Associations;
+using Civix.Application.Features.Associations.Commands;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Civix.Web.Installation;
 
@@ -30,76 +28,68 @@ public static class Endpoints
             return Results.Redirect("/");
         }).RequireAuthorization();
 
-        forms.MapPost("/identita", async (HttpRequest request, CivixDb db, Installer installer, ServiceLog log) =>
+        forms.MapPost("/identita", async (HttpRequest request, UpdateIdentity command) =>
         {
             try
             {
-                await installer.SaveAsync(await db.Associations.SingleAsync(), await BrandAsync(await request.ReadFormAsync()));
-                log.Write("Identità associativa aggiornata");
+                await command.HandleAsync(await BrandAsync(await request.ReadFormAsync()));
                 return Results.Redirect("/associazione?esito=ok");
             }
             catch (InvalidDataException) { return Results.Redirect("/associazione?esito=errore"); }
         }).RequireAuthorization("admin");
 
-        forms.MapPost("/ripristina", async (HttpRequest request, Installer installer) =>
+        forms.MapPost("/ripristina", async (HttpRequest request, RestoreConfiguration command) =>
         {
             try
             {
                 var form = await request.ReadFormAsync();
                 if (form["confirm"] != "yes") throw new InvalidDataException();
                 var data = await UploadAsync(form, "backup", Snapshot.Limit) ?? throw new InvalidDataException();
-                await installer.RestoreAsync(Snapshot.Read(data));
+                await command.HandleAsync(data);
                 return Results.Redirect("/associazione?esito=ripristinato");
             }
-            catch (Exception ex) when (ex is InvalidDataException or DbUpdateException)
+            catch (InvalidDataException)
             {
                 return Results.Redirect("/associazione?esito=archivio");
             }
         }).RequireAuthorization("admin");
 
-        app.MapGet("/configurazione.json", async (Installer installer) =>
-            Results.File(JsonSerializer.SerializeToUtf8Bytes(await installer.ExportAsync()),
+        app.MapGet("/configurazione.json", async (IAssociationStore store) =>
+            Results.File(JsonSerializer.SerializeToUtf8Bytes(await store.ExportAsync()),
                 "application/json", "civix-0.2.0.json")).RequireAuthorization("admin");
 
-        app.MapGet("/immagini/{id:guid}", async (Guid id, CivixDb db, AttachmentStore files) =>
+        app.MapGet("/immagini/{id:guid}", async (Guid id, IAssociationQueries queries) =>
         {
-            var file = await db.Attachments.FindAsync(id);
+            var file = await queries.GetImageAsync(id);
             if (file is null) return Results.NotFound();
-            return Results.File(await files.ReadAsync(file), file.ContentType);
+            return Results.File(file.Data, file.ContentType);
         });
     }
 
-    private static async Task<IResult> ConfigureAsync(HttpRequest request, SetupAudit audit,
-        CivixDb db, Installer installer)
+    private static async Task<IResult> ConfigureAsync(HttpRequest request, ConfigureAssociation command)
     {
-        if (await db.Associations.AnyAsync()) return Results.Conflict();
         var form = await request.ReadFormAsync();
-        if (!audit.Accepts(form["token"].ToString()))
-            return Results.Redirect("/?esito=codice");
-
         try
         {
             if (form.ContainsKey("mode") || form.Files.GetFile("backup") != null) return Results.BadRequest();
-            var snapshot = Snapshot.New(await BrandAsync(form), form["roles"].ToString());
-            await installer.CreateAsync(snapshot, form["email"].ToString(), form["password"].ToString());
-            return Results.Redirect("/?esito=creato");
+            var result = await command.HandleAsync(form["token"].ToString(), form["email"].ToString(),
+                form["password"].ToString(), await BrandAsync(form), form["roles"].ToString());
+            return result switch
+            {
+                SetupResult.AlreadyConfigured => Results.Conflict(),
+                SetupResult.InvalidCode => Results.Redirect("/?esito=codice"),
+                SetupResult.Created => Results.Redirect("/?esito=creato"),
+                _ => throw new InvalidOperationException()
+            };
         }
         catch (InvalidDataException) { return Results.Redirect("/?esito=errore"); }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
-        {
-            return Results.Conflict();
-        }
     }
 
-    private static async Task<IResult> LoginAsync(HttpContext http, CivixDb db, IPasswordHasher<Account> hasher)
+    private static async Task<IResult> LoginAsync(HttpContext http, IAccountService accounts)
     {
         var form = await http.Request.ReadFormAsync();
-        var email = form["email"].ToString().Trim().ToLowerInvariant();
-        var password = form["password"].ToString();
-        var account = await db.Accounts.SingleOrDefaultAsync(a => a.Email == email);
-        if (account is null || password.Length > 128 ||
-            hasher.VerifyHashedPassword(account, account.PasswordHash, password) == PasswordVerificationResult.Failed)
-            return Results.Redirect("/?esito=accesso");
+        var account = await accounts.AuthenticateAsync(form["email"].ToString(), form["password"].ToString());
+        if (account is null) return Results.Redirect("/?esito=accesso");
 
         var identity = new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
@@ -112,7 +102,7 @@ public static class Endpoints
 
     private static async Task<Branding> BrandAsync(IFormCollection form) =>
         new(form["name"].ToString(), form["heading"].ToString(), form["color"].ToString(),
-            await UploadAsync(form, "logo", AttachmentStore.Limit), await UploadAsync(form, "icon", AttachmentStore.Limit));
+            await UploadAsync(form, "logo", Branding.ImageLimit), await UploadAsync(form, "icon", Branding.ImageLimit));
 
     private static async Task<byte[]?> UploadAsync(IFormCollection form, string name, int limit)
     {

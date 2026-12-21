@@ -1,14 +1,16 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Civix.Web.Operations;
-using Civix.Web.Persistence;
+using Civix.Application.Common.Interfaces;
+using Civix.Infrastructure.Operations;
+using Civix.Infrastructure.Persistence;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
-namespace Civix.Web.Installation;
+namespace Civix.Infrastructure.Installation;
 
 // Keep the one-time code out of the web log, Event Log and exports.
-public sealed class SetupAudit(AttachmentStore files, ServiceLog log)
+public sealed class SetupAudit(AttachmentStore files, ServiceLog log) : ISetupAudit
 {
     private readonly string path = Path.Combine(files.AuditDirectory, "setup.log");
     private string? token;

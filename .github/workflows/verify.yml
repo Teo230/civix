@@ -8,6 +8,21 @@ on:
 permissions:
   contents: read
 jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout SHA-256 revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -b main
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - run: dotnet test Civix.slnx -c Release
+      - run: dotnet format whitespace Civix.slnx --no-restore --verify-no-changes
   windows-service:
     runs-on: windows-2025
     timeout-minutes: 15

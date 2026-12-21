@@ -91,7 +91,7 @@ catch {
 @{
     Urls = $url
     ConnectionStrings = @{ Civix = [Net.NetworkCredential]::new('', $ConnectionString).Password }
-    Logging = @{ EventLog = @{ LogLevel = @{ Default = 'Warning'; 'Civix.Web' = 'Information' } } }
+    Logging = @{ EventLog = @{ LogLevel = @{ Default = 'Warning'; 'Civix' = 'Information' } } }
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Copy-Item -LiteralPath $source -Destination $app -Recurse
 if (-not [Diagnostics.EventLog]::SourceExists('Civix')) {

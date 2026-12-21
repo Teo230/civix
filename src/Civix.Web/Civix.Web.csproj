@@ -2,10 +2,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <ProjectReference Include="..\Civix.UI\Civix.UI.csproj" />
+    <ProjectReference Include="../Civix.Application/Civix.Application.csproj" />
+    <ProjectReference Include="../Civix.Infrastructure/Civix.Infrastructure.csproj" />
+    <ProjectReference Include="../Migrators/Civix.Migrators.PostgreSQL/Civix.Migrators.PostgreSQL.csproj" />
+    <ProjectReference Include="../Civix.UI/Civix.UI.csproj" />
     <Content Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md"
              Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Distribution/civix-source.zip" Condition="Exists('Distribution/civix-source.zip')"
