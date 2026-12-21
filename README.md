@@ -40,16 +40,16 @@ A partire dalla 0.2.0 scarica `Civix-win-x64.zip` dagli allegati della [release]
 
 ## Installazione su Linux AMD64 e ARM64
 
-Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Per provare il branch prima della release, dalla radice del checkout esegui questi comandi in una cartella senza un file `.env` preesistente.
+Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Scarica [compose.yaml della 0.2.0](https://github.com/Teo230/civix/releases/download/0.2.0/compose.yaml) in una cartella vuota. Apri un terminale in quella cartella ed esegui
 
 ```bash
 umask 077
-test ! -e .env && printf 'CIVIX_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
-docker compose up -d --build
+test ! -e .env && printf 'CIVIX_VERSION=0.2.0\nCIVIX_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
+docker compose up -d --pull always
 docker compose ps
 ```
 
-Dopo la pubblicazione della 0.2.0 potrai anche scaricare il file `compose.yaml` allegato alla [release](https://github.com/Teo230/civix/releases), preparare lo stesso `.env` e usare `docker compose up -d --pull always`. Il file di distribuzione deriva da [compose.image.yaml](compose.image.yaml) e usa `ghcr.io/teo230/civix` con tag `latest`. Imposta `CIVIX_VERSION=0.2.0` per fissare la versione. Per passare dalla demo 0.1.x sostituisci il vecchio Compose e prepara il file di configurazione. La demo non conteneva dati associativi da migrare.
+Il file di distribuzione deriva da [compose.image.yaml](compose.image.yaml) e usa `ghcr.io/teo230/civix`. Senza `CIVIX_VERSION` segue il tag `latest`. Per compilare dai sorgenti usa il [Compose del repository](compose.yaml) e `docker compose up -d --build` dalla radice del checkout con lo stesso `.env`. Per passare dalla demo 0.1.x sostituisci il vecchio Compose e prepara il file di configurazione. La demo non conteneva dati associativi da migrare.
 
 ### Primo avvio
 

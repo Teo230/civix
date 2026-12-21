@@ -15,7 +15,7 @@ Le versioni indicano l’ordine previsto. Le milestone non hanno ancora date di 
 
 | Versione | Milestone | Risultato atteso |
 | --- | --- | --- |
-| 0.2.0 | Architettura e database | Avviare Civix con PostgreSQL, preparare lo schema e configurare l’associazione. |
+| [0.2.0](https://github.com/Teo230/civix/releases/tag/0.2.0) | Architettura e database | Rilasciata con PostgreSQL, configurazione iniziale, diagnostica e ripristino amministrativo. |
 | 0.3.0 | Accessi e permessi | Invitare i volontari e verificare che ogni ruolo acceda ai soli dati autorizzati. |
 | 0.4.0 | Associazione e anagrafica | Importare i volontari, gestire le sedi e approvare le modifiche ai profili. |
 | 0.5.0 | Documenti e scadenze | Registrare gli estremi dei documenti, le qualifiche e gli avvisi di scadenza. |

@@ -127,6 +127,9 @@ jobs:
           api="repos/$GITHUB_REPOSITORY/releases"
           if ! gh api "$api/tags/$version" --silent 2>/dev/null; then
             notes=$(printf '%s\n\nCommit %s\n\n`docker pull %s:%s`\n\nAGPL-3.0-only · [Sorgenti della versione](%s/%s/releases/download/%s/civix-source.zip)' "$(git log -1 --format=%s)" "$GITHUB_SHA" "$IMAGE" "$version" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$version")
+            if [[ -f "docs/release-notes/$version.md" ]]; then
+              notes="$(cat "docs/release-notes/$version.md")"$'\n\n'"$notes"
+            fi
             gh api "$api" -f tag_name="$version" -f name="$version" -f body="$notes" --jq .html_url
           fi
           if [[ "$(gh api "$api/latest" --jq .tag_name)" == "$version" ]]; then
