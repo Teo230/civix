@@ -1,6 +1,6 @@
 # Civix come servizio Windows
 
-Il pacchetto x64 include ASP.NET Core, .NET 10 e il driver PostgreSQL. Servono Windows x64, PowerShell 7.3 o successivo (`pwsh`) e un server PostgreSQL in esecuzione. Il servizio funziona senza Docker e IIS. Per il primo avvio usa dati fittizi.
+Scarica **Civix-win-x64.zip** dagli allegati della [release](https://github.com/Teo230/civix/releases) a partire dalla 0.2.0. Il pacchetto x64 include ASP.NET Core, .NET 10 e il driver PostgreSQL. Servono Windows x64, PowerShell 7.3 o successivo (`pwsh`) e un server PostgreSQL in esecuzione. Il servizio funziona senza Docker e IIS. Per il primo avvio usa dati fittizi.
 
 ## Preparare il pacchetto dai sorgenti
 
@@ -22,21 +22,14 @@ Trovi `Civix-win-x64.zip` in `artifacts`. Contiene la cartella `app`, i sorgenti
 ```
 
 3. Inserisci la password di `postgres` alla richiesta con input nascosto. Lo script crea l’utente PostgreSQL `civix` con una password casuale e il database `civix` di sua proprietà. Il servizio usa questo nuovo account senza privilegi di superutente. Se uno dei nomi è già occupato, lo script si ferma senza sovrascrivere dati o cambiare password. In tal caso verifica l’istanza scelta o segui la procedura per un database esistente.
-4. Per vedere solo il codice iniziale nella console amministrativa esegui
+4. Su un database vuoto il servizio genera il codice di installazione al primo avvio. Leggi il valore dopo `token=` dal registro di audit sul server, in una console amministrativa.
 
 ```powershell
-$config = Join-Path $env:ProgramData 'Civix\service.json'
-(Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).Setup.Token
+Get-Content "$env:ProgramData\Civix\files\audit\setup.log"
 ```
 
-5. Apri [Civix](http://127.0.0.1:8080), scegli nuova installazione o ripristino della configurazione e usa il codice appena letto. Su un database Civix già configurato accedi direttamente con le credenziali esistenti. Dopo il primo accesso rimuovi il codice e verifica il riavvio.
-
-```powershell
-$settings = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
-$settings.Remove('Setup')
-$settings | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $config
-Restart-Service -Name Civix
-```
+5. Apri [Civix](http://127.0.0.1:8080), inserisci il codice e configura amministratore e associazione. Il codice resta valido dopo un riavvio a wizard incompleto e viene oscurato nel registro alla creazione dell’amministratore. Proteggi anche le copie del registro. Se il database è già configurato accedi direttamente.
+6. Per ripristinare un archivio dopo il primo accesso, apri **Associazione**, esporta una copia della configurazione, seleziona l’archivio JSON e conferma **Ripristina configurazione**. Gli account e le password rimangono invariati.
 
 La password di `postgres` serve solo durante la creazione. Lo script salva la stringa di connessione dell’utente dedicato in chiaro in `%ProgramData%\Civix\service.json`, leggibile da amministratori, SYSTEM e servizio. Proteggi anche le copie del file.
 
@@ -72,7 +65,7 @@ Stop-Service -Name Civix
 Start-Service -Name Civix
 ```
 
-Puoi anche usare `services.msc`. Se il servizio si arresta, controlla il registro Applicazione, la connessione PostgreSQL, i permessi delle cartelle e la porta. Correggi `service.json` e riavvia. Per impostazione iniziale Civix ascolta solo su loopback. Per gli altri dispositivi configura un reverse proxy HTTPS con WebSocket verso l’indirizzo locale. In `service.json` puoi impostare `Civix.SecureCookies` a `true` nella sezione `Civix` se accedi soltanto tramite HTTPS.
+Puoi anche usare `services.msc`. Se il servizio si arresta, controlla il registro Applicazione, la connessione PostgreSQL, i permessi delle cartelle e la porta. Correggi `service.json` e riavvia. Per impostazione iniziale Civix ascolta solo su loopback. Per gli altri dispositivi configura un reverse proxy HTTPS con WebSocket verso l’indirizzo locale. Il servizio imposta automaticamente il flag Secure sui cookie delle richieste HTTPS. Configura il proxy locale su loopback per sostituire l’intestazione `X-Forwarded-Proto` con lo schema effettivo della richiesta.
 
 ## Aggiornamento e rimozione
 

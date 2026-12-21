@@ -71,6 +71,8 @@ try {
     await input('password').fill(password);
     await submit('/azioni/accedi');
     await page.getByRole('heading', { name, exact: true }).waitFor();
+    const auth = (await context.cookies()).find(c => c.name === '.AspNetCore.Cookies');
+    assert.equal(auth?.secure, url.startsWith('https:'));
 
     await page.locator('#theme').selectOption('dark');
     await page.reload();
@@ -83,6 +85,8 @@ try {
     await page.locator('#sidebar').getByText('Associazione').click();
     if (stage === 'restore') {
         await visible('Provvisorio');
+        const missingCsrf = await context.request.post('/azioni/ripristina', { form: { confirm: 'yes' } });
+        assert.equal(missingCsrf.status(), 400);
         const restore = async buffer => {
             await input('backup').setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer });
             await input('confirm').check();

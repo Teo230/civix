@@ -36,7 +36,7 @@ In una piccola associazione, una sola persona può seguire l’intera organizzaz
 
 ## Installazione come servizio Windows
 
-Su Windows x64 puoi installare Civix come servizio ad avvio automatico. Con PostgreSQL locale già attivo, lo script PowerShell chiede la password di `postgres` e crea automaticamente il database e l’utente `civix`. Puoi anche usare un database esistente o remoto. Consulta la [guida Windows](windows/README.md) per preparare il pacchetto con il runtime .NET incluso, installarlo, aggiornarlo e rimuoverlo.
+A partire dalla 0.2.0 scarica `Civix-win-x64.zip` dagli allegati della [release](https://github.com/Teo230/civix/releases) per installare Civix come servizio ad avvio automatico. Con PostgreSQL locale già attivo, lo script PowerShell chiede la password di `postgres` e crea automaticamente il database e l’utente `civix`. Puoi anche usare un database esistente o remoto. Consulta la [guida Windows](windows/README.md) per preparare il pacchetto con il runtime .NET incluso, installarlo, aggiornarlo e rimuoverlo.
 
 ## Installazione su Linux AMD64 e ARM64
 
@@ -44,8 +44,7 @@ Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Per prov
 
 ```bash
 umask 077
-test ! -e .env && printf 'CIVIX_DB_PASSWORD=%s\nCIVIX_SETUP_TOKEN=%s\n' \
-  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+test ! -e .env && printf 'CIVIX_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -54,17 +53,23 @@ Dopo la pubblicazione della 0.2.0 potrai anche scaricare il file `compose.yaml` 
 
 ### Primo avvio
 
-1. Apri [Civix](http://127.0.0.1:8080) sul server. Tieni il file `.env` fuori da Git e dai log. Inserisci il valore di `CIVIX_SETUP_TOKEN` (almeno 24 caratteri) e scegli **Nuova installazione** o **Ripristina configurazione**.
-2. Imposta email e password del primo amministratore (12–128 caratteri). Su nuova installazione scegli denominazione e ruoli aggiuntivi. Solo l’amministratore può accedere in questa versione.
-3. Puoi scegliere intestazione, colore, logo e favicon anche dopo l’accesso in **Associazione**. Le due immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
-4. Accedi e apri **Diagnostica**. Rimuovi da `.env` il codice di installazione e le eventuali variabili di inizializzazione, quindi esegui `docker compose up -d`. Conserva `CIVIX_DB_PASSWORD`. Cambiarla nel file non modifica la password di un database esistente.
+Lascia l’applicazione su loopback fino al completamento del wizard. Su un database vuoto il servizio genera un codice monouso. Leggi il valore dopo `token=` nel registro di audit locale con un account autorizzato sul server.
 
-Per inizializzare senza wizard imposta in `.env` **CIVIX_NAME**, **CIVIX_ADMIN_EMAIL** e **CIVIX_ADMIN_PASSWORD** al posto del codice. Sono facoltativi `CIVIX_HEADING`, `CIVIX_COLOR` (es. `'#1557a0'`) e `CIVIX_ROLES` (nomi separati da virgola). L’avvio con parametri incompleti si interrompe. Un database già configurato ignora questi valori. L’amministratore iniziale e i ruoli vengono creati nella stessa transazione.
+```sh
+docker compose exec -T web cat /data/files/audit/setup.log
+```
+
+1. Apri [Civix](http://127.0.0.1:8080) sul server e inserisci il codice.
+2. Crea il primo amministratore con email e password (12–128 caratteri). Scegli denominazione e ruoli aggiuntivi.
+3. Imposta intestazione, colore, logo e favicon. Puoi aggiornare l’identità visiva anche dopo l’accesso in **Associazione**. Le immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
+4. Accedi e verifica **Diagnostica**. Solo ora esponi il servizio agli utenti.
+
+Il codice resta valido dopo un riavvio fino alla creazione del primo amministratore. Il servizio lo oscura nel registro a configurazione conclusa. L’audit risiede in `audit/setup.log` dentro la cartella degli allegati. Proteggi questa cartella e le sue copie. I log ordinari indicano il percorso. Mantieni `CIVIX_DB_PASSWORD` in `.env` fuori da Git. Compose la usa per PostgreSQL e per costruire la stringa di connessione. Usa il formato esadecimale dell’esempio.
 
 ### Rete e PWA
 
 - **LAN** — Per impostazione iniziale la porta 8080 risponde su loopback. Per la sola rete interna imposta `CIVIX_BIND` sull’IP privato del server e `CIVIX_PORT` sulla porta desiderata. Esegui `docker compose up -d`. Per inserire credenziali da altri dispositivi usa HTTPS.
-- **Reverse proxy** — Sullo stesso host lascia il binding locale. Configura un nome DNS, un certificato attendibile e il proxy dell’intera origine verso `http://127.0.0.1:8080`, inclusi WebSocket e richieste a `/_blazor`. Imposta `CIVIX_SECURE_COOKIES=true` per l’accesso solo via HTTPS.
+- **Reverse proxy** — Sullo stesso host lascia il binding locale. Configura un nome DNS, un certificato attendibile e il proxy dell’intera origine verso `http://127.0.0.1:8080`, inclusi WebSocket e richieste a `/_blazor`. I cookie seguono lo schema della richiesta ricevuta da Civix. Con un proxy locale su loopback inoltra `X-Forwarded-Proto` sostituendo l’eventuale intestazione ricevuta dal client. Per un proxy esterno o in un altro container usa HTTPS anche verso Civix oppure configura il proxy attendibile in ASP.NET Core.
 - **Cloudflare Tunnel** — Se il connettore gira sull’host, indirizza il nome HTTPS del tunnel all’origine locale indicata sopra. Se gira in Docker, collega il connettore alla rete privata di Civix e usa `http://web:8080`. Limita gli utenti ammessi a monte e mantieni il login Civix.
 - **VPN** — Usa il nome DNS interno del reverse proxy e limita l’accesso alla rete VPN. Se il proxy è su un altro nodo, associa la porta web all’indirizzo VPN del server. PostgreSQL non pubblica porte sull’host.
 - **Smartphone** — Apri l’origine HTTPS nel browser e scegli l’installazione dell’app o l’aggiunta alla schermata Home. Il menu in basso include le azioni rapide. Il tema automatico segue il sistema. Il service worker richiede la rete e non archivia pagine e allegati offline.
@@ -79,22 +84,11 @@ docker compose up -d
 
 Il volume `postgres` contiene dati e pianificazioni, `attachments` i file e `keys` le chiavi ASP.NET Core. Evita `down -v` sulle installazioni da conservare. All’avvio EF Core applica le migrazioni. Prima di aggiornare conserva una copia coerente dei tre volumi a servizi fermi e del file di configurazione. **Diagnostica** mostra lo stato dei servizi, la verifica periodica di integrità degli allegati e gli ultimi 50 eventi operativi inviati dal processo web a Docker. Il pannello non richiede il socket Docker. Se il server non parte, consulta i log da terminale.
 
-Da **Associazione → Esporta configurazione** scarica il JSON Civix 0.2.0 e custodiscilo in un luogo protetto. Su una nuova istanza con volumi vuoti seleziona **Ripristina configurazione**, carica il file (max 3 MiB) e crea le nuove credenziali. Il trasferimento include identità, immagini, ruoli e controllo periodico. Sono esclusi credenziali, chiavi e segreti dell’host. Il backup completo dell’MVP resta previsto dalla [roadmap](ROADMAP.md).
-
-Per il ripristino automatico monta l’archivio in sola lettura nel servizio web, ad esempio con un file `compose.override.yaml`.
-
-```yaml
-services:
-  web:
-    volumes:
-      - ./civix-0.2.0.json:/restore/config.json:ro
-```
-
-Assicurati che l’utente del container possa leggere il file. Imposta `CIVIX_RESTORE=/restore/config.json`, `CIVIX_ADMIN_EMAIL` e `CIVIX_ADMIN_PASSWORD`. Dopo il primo avvio rimuovi il mount e le tre variabili.
+Da **Associazione → Esporta configurazione** salva l’archivio JSON. Dopo il primo avvio, accedi come amministratore e apri **Associazione**. Esporta prima la configurazione corrente, seleziona il JSON Civix (max 3 MiB), conferma la sostituzione e scegli **Ripristina configurazione**. L’importazione sostituisce identità, immagini, ruoli e pianificazione. Gli account e le password restano invariati. Un archivio che rimuoverebbe un ruolo assegnato viene rifiutato. Per un backup completo conserva anche database, allegati e chiavi.
 
 ## Distribuzione Docker
 
-Dall’introduzione della licenza, ogni nuova immagine ufficiale include il testo della licenza, gli avvisi di terzi e un archivio ZIP del commit usato per compilarla. Le release precedenti fino alla 0.1.3 restano invariate. Le nuove release allegano `civix-source.zip`, `LICENSE` e `THIRD-PARTY-NOTICES.md` insieme a `compose.yaml`. Il tag `latest` può cambiare nel tempo. Per identificare i sorgenti usa la revisione dell’immagine effettivamente installata.
+Dall’introduzione della licenza, ogni nuova immagine ufficiale include il testo della licenza, gli avvisi di terzi e un archivio ZIP del commit usato per compilarla. Le release precedenti fino alla 0.1.3 restano invariate. Le nuove release allegano `civix-source.zip`, `LICENSE` e `THIRD-PARTY-NOTICES.md` insieme a `compose.yaml` e, dalla 0.2.0, `Civix-win-x64.zip`. Il tag `latest` può cambiare nel tempo. Per identificare i sorgenti usa la revisione dell’immagine effettivamente installata.
 
 Nel piè di pagina apri **Codice sorgente**, **AGPL-3.0-only** e **Licenze di terzi**. Puoi controllare anche da terminale, adattando l’indirizzo alla tua installazione.
 
@@ -122,7 +116,7 @@ docker build --label "org.opencontainers.image.source=https://github.com/OWNER/R
 
 3. Rigenera il file ignorato da Git a ogni modifica. Verifica che il download sia possibile anche senza permessi amministrativi e coincida con l’archivio di build. Accanto al download dell’immagine indica come ottenere i sorgenti corrispondenti senza costi aggiuntivi.
 
-Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’installazione modificata puoi impostare `Civix__SourceUrl` su un URL pubblico o accessibile a tutti gli utenti interessati che punti ai sorgenti esatti. L’archivio incorporato ha la precedenza. Non distribuire una build modificata con un collegamento generico al progetto originale.
+Senza archivio una build locale rimanda al repository Civix. Includi sempre lo ZIP dei sorgenti esatti nelle build distribuite.
 
 ## Sviluppo locale
 
@@ -132,12 +126,9 @@ Senza archivio, una build di sviluppo rimanda al repository Civix. Per un’inst
 
 | Chiavi | Uso |
 | --- | --- |
-| `Database:Host`, `Port`, `Name`, `Username`, `Password` | Parametri PostgreSQL. Una stringa completa in `ConnectionStrings:Civix` ha la precedenza sull’intera sezione. |
+| `ConnectionStrings:Civix` | Stringa di connessione Npgsql completa. In Docker corrisponde a `ConnectionStrings__Civix`. |
 | `Civix:Storage` | Directory degli allegati. Con `null` usa la cartella dati locale `Civix/Debug/files` in sviluppo, `%ProgramData%\Civix\files` come servizio Windows o `files` accanto all’eseguibile negli altri casi. Compose imposta `/data/files`. |
-| `Civix:SecureCookies`, `Civix:SourceUrl` | Richiede HTTPS per i cookie e specifica il collegamento ai sorgenti quando manca lo ZIP. |
-| `Setup:Token` | Codice del wizard, almeno 24 caratteri. Si può rimuovere dopo il primo avvio completato. |
-| `Setup:Name`, `Email`, `Password`, `Heading`, `Color`, `Roles`, `Restore` | Inizializzazione automatica o ripristino da file. Lascia vuoti nome, email, password e percorso per usare il wizard. Vedi [primo avvio](#primo-avvio). |
-| `Urls`, `AllowedHosts`, `Logging` | Indirizzi di ascolto, host ammessi e livelli dei log. Lascia `Urls` commentato per usare gli indirizzi dei profili o del container. |
+| `AllowedHosts`, `Logging` | Host ammessi e livelli dei log. Gli indirizzi di ascolto sono definiti dai profili, dal container o da `service.json` su Windows. |
 
 ### Debug in Visual Studio o da terminale
 
@@ -148,15 +139,18 @@ createuser -h 127.0.0.1 -U postgres --pwprompt civix_debug
 createdb -h 127.0.0.1 -U postgres -O civix_debug civix_debug
 ```
 
-Dalla radice del repository imposta gli User Secrets di **Civix.Web** con la password del ruolo `civix_debug` e un codice casuale per il wizard. Sostituisci i segnaposto o usa **Gestisci segreti utente** in Visual Studio. I valori sono locali al profilo utente, in chiaro e fuori dal repository.
+Dalla radice imposta la stringa completa negli User Secrets di **Civix.Web**. Sostituisci il segnaposto oppure usa **Gestisci segreti utente** in Visual Studio. Il valore locale sostituisce l’intera stringa in `appsettings.Development.json`. Gli User Secrets sono in chiaro e fuori dal repository.
 
 ```sh
-dotnet user-secrets set "Database:Password" "<password di civix_debug>" --project src/Civix.Web
-dotnet user-secrets set "Setup:Token" "<codice casuale di almeno 24 caratteri>" --project src/Civix.Web
+dotnet user-secrets set "ConnectionStrings:Civix" "Host=127.0.0.1;Port=5432;Database=civix_debug;Username=civix_debug;Password=<password>" --project src/Civix.Web
 dotnet run --project src/Civix.Web -c Debug
 ```
 
-In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. Apri [Civix](http://localhost:5194) e usa `Setup:Token` per completare il wizard.
+In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. Apri [Civix](http://localhost:5194) e usa il codice del [primo avvio](#primo-avvio). Su Windows puoi leggerlo da PowerShell.
+
+```powershell
+Get-Content "$env:LOCALAPPDATA\Civix\Debug\files\audit\setup.log"
+```
 
 Per avviare senza profilo e specificare l’ambiente da terminale
 
@@ -164,7 +158,7 @@ Per avviare senza profilo e specificare l’ambiente da terminale
 dotnet run --project src/Civix.Web --no-launch-profile -e DOTNET_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://localhost:5194
 ```
 
-Le variabili d’ambiente e gli argomenti da riga di comando prevalgono sugli User Secrets e sui file JSON. Verifica eventuali `ConnectionStrings__Civix`, `Database__*` e `Setup__*` ereditati dalla shell prima dell’avvio. Per generare una migrazione usa `dotnet ef migrations add Nome -p src/Civix.Web -o Persistence/Migrations` con dotnet-ef 10.
+Le variabili d’ambiente e gli argomenti da riga di comando prevalgono sugli User Secrets e sui file JSON. Verifica l’eventuale `ConnectionStrings__Civix` ereditata dalla shell prima dell’avvio. Per generare una migrazione usa `dotnet ef migrations add Nome -p src/Civix.Web -o Persistence/Migrations` con dotnet-ef 10.
 
 ### Prova ripetibile 0.2.0
 
@@ -177,16 +171,7 @@ bash tests/compose.sh
 
 La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete. Su GitHub Actions Chromium installa, avvia e rimuove la PWA in un profilo temporaneo.
 
-### Esito delle prove 0.2.0
-
-La [verifica del commit ec566c7](https://github.com/Teo230/civix/actions/runs/50658513041) ha superato i quattro scenari su entrambi i runner. Le prove mobile usano la finestra ridimensionata di Chromium. Restano da verificare i dispositivi fisici e le configurazioni di rete di ogni sede.
-
-| Scenario | Risultato osservato | Linux [AMD64](https://github.com/Teo230/civix/actions/runs/50658513041/job/156315847547) | Linux [ARM64](https://github.com/Teo230/civix/actions/runs/50658513041/job/156315847920) |
-| --- | --- | --- | --- |
-| `new` | Rifiutato il codice errato, creato il primo amministratore, eseguito il controllo degli allegati e avviata la PWA | OK | OK |
-| `restart` | Dopo `down` e `up` sono rimasti gli stessi dati, immagini, ruoli e prossimo controllo | OK | OK |
-| `restore` | Rifiutata una versione incompatibile, poi ripristinata la configurazione su volumi nuovi | OK | OK |
-| `env` | Configurazione automatica e accesso alla diagnostica riusciti | OK | OK |
+Consulta [Verify Civix](https://github.com/Teo230/civix/actions/workflows/verify.yml) per i risultati della revisione. Gli scenari coprono il primo avvio, la persistenza dopo il riavvio e il ripristino amministrativo con conservazione dell’account. Le prove mobile usano la finestra ridimensionata di Chromium. Restano da verificare i dispositivi fisici e le configurazioni di rete di ogni sede.
 
 ### Risorse grafiche
 

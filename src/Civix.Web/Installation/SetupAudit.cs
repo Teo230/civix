@@ -40,8 +40,16 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log)
     {
         token = null;
         // The committed association also blocks replay if the process stops before redaction.
-        var redacted = Regex.Replace(File.ReadAllText(path), @"token=[A-F0-9]{64}", "token=[redacted]");
-        Write($"{redacted.TrimEnd()}{Environment.NewLine}{DateTimeOffset.UtcNow:O} setup.completed");
+        try
+        {
+            var redacted = Regex.Replace(File.ReadAllText(path), @"token=[A-F0-9]{64}", "token=[redacted]");
+            Write($"{redacted.TrimEnd()}{Environment.NewLine}{DateTimeOffset.UtcNow:O} setup.completed");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Setup already committed. Retry redaction on the next service start.
+            log.Write($"Codice già invalidato. Verifica i permessi del registro di audit {path}");
+        }
     }
 
     private void Write(string record)
