@@ -3,16 +3,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Civix.Web.Operations;
 using Civix.Web.Persistence;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
 namespace Civix.Web.Installation;
 
-// Keep the one-time code out of the web log, Event Log, standard output and exports.
+// Keep the one-time code out of the web log, Event Log and exports.
 public sealed class SetupAudit(AttachmentStore files, ServiceLog log)
 {
     private readonly string path = Path.Combine(files.AuditDirectory, "setup.log");
     private string? token;
 
-    public void Initialize(bool configured)
+    public void Initialize(bool configured, IHostEnvironment environment)
     {
         var record = File.Exists(path) ? File.ReadAllText(path) : "";
         var pending = Regex.Match(record, @"token=([A-F0-9]{64})\s*\z");
@@ -30,6 +31,11 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log)
             Write($"{DateTimeOffset.UtcNow:O} setup.pending token={token}");
         }
         log.Write($"Codice di primo avvio nel registro di audit locale {path}");
+#if DEBUG
+        // Write directly to the developer console, bypassing all logging providers.
+        if (environment.IsDevelopment() && !WindowsServiceHelpers.IsWindowsService())
+            Console.WriteLine($"Codice di primo avvio Civix: {token}");
+#endif
     }
 
     public bool Accepts(string value) =>

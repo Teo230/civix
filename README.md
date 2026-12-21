@@ -146,7 +146,9 @@ dotnet user-secrets set "ConnectionStrings:Civix" "Host=127.0.0.1;Port=5432;Data
 dotnet run --project src/Civix.Web -c Debug
 ```
 
-In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. Apri [Civix](http://localhost:5194) e usa il codice del [primo avvio](#primo-avvio). Su Windows puoi leggerlo da PowerShell.
+In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. In **Debug** con ambiente **Development** copia dalla console il **Codice di primo avvio Civix** e inseriscilo nel [wizard](http://localhost:5194). Il codice viene mostrato a ogni avvio fino alla creazione del primo amministratore. Evita di condividere l’output della console durante questa fase.
+
+Il [registro di audit](#primo-avvio) resta disponibile anche in Release. Per leggerlo in sviluppo su Windows usa PowerShell.
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\Civix\Debug\files\audit\setup.log"

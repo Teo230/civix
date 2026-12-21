@@ -36,8 +36,10 @@ function Test-CivixDebug([switch] $FirstStart) {
     }
     $process.StartInfo.UseShellExecute = $false
     $process.StartInfo.RedirectStandardInput = $true
+    $process.StartInfo.RedirectStandardOutput = $true
     try {
         $null = $process.Start()
+        $output = $process.StandardOutput.ReadToEndAsync()
         $process.StandardInput.Close()
         $debugPage = curl.exe --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:5194/
         if ($process.HasExited -or ($debugPage -join '') -notmatch 'id="wizard"') {
@@ -48,9 +50,18 @@ function Test-CivixDebug([switch] $FirstStart) {
         if (!$FirstStart -and !(Test-Path -LiteralPath $process.StartInfo.Environment['Civix__Storage'])) {
             throw 'Storage override was ignored.'
         }
+        $storage = if ($FirstStart) { Join-Path $env:LOCALAPPDATA 'Civix/Debug/files' }
+                   else { $process.StartInfo.Environment['Civix__Storage'] }
+        $audit = Get-Content -Raw -LiteralPath (Join-Path $storage 'audit/setup.log')
+        if ($audit -notmatch 'token=([A-F0-9]{64})') { throw 'Debug setup code missing.' }
+        $code = $Matches[1]
+        if (($debugPage -join '').Contains($code)) { throw 'Setup code exposed in the wizard.' }
     } finally {
         if (!$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
         $process.Dispose()
+    }
+    if (!$output.GetAwaiter().GetResult().Contains("Codice di primo avvio Civix: $code")) {
+        throw 'Debug console did not show the current setup code.'
     }
 }
 

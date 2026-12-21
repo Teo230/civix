@@ -29,7 +29,8 @@ public sealed record Snapshot(int Version, Branding Brand, string[] Roles, Sched
             .Prepend(Role.Admin).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), new Schedule());
 }
 
-public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher<Account> hasher, ServiceLog log, SetupAudit audit)
+public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher<Account> hasher, ServiceLog log,
+    SetupAudit audit, IHostEnvironment environment)
 {
     public const string DefaultRoles = "Coordinatore, Volontario";
 
@@ -38,7 +39,7 @@ public sealed class Installer(CivixDb db, AttachmentStore files, IPasswordHasher
         await db.Database.MigrateAsync(cancellationToken);
         files.Probe();
         log.Write("Schema PostgreSQL e archivio verificati");
-        audit.Initialize(await db.Associations.AnyAsync(cancellationToken));
+        audit.Initialize(await db.Associations.AnyAsync(cancellationToken), environment);
     }
 
     private static void Validate(Snapshot snapshot)
