@@ -33,11 +33,9 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log) : ISetupAu
             Write($"{DateTimeOffset.UtcNow:O} setup.pending token={token}");
         }
         log.Write($"Codice di primo avvio nel registro di audit locale {path}");
-#if DEBUG
         // Write directly to the developer console, bypassing all logging providers.
         if (environment.IsDevelopment() && !WindowsServiceHelpers.IsWindowsService())
             Console.WriteLine($"Codice di primo avvio Civix: {token}");
-#endif
     }
 
     public bool Accepts(string value) =>

@@ -14,8 +14,9 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
 
     public async Task<bool> TryCreateAsync(Snapshot snapshot, string email, string password)
     {
-        db.Roles.AddRange(snapshot.Roles.Select(name => new Role { Name = name }));
-        var admin = new Account { Email = email, PasswordHash = "", RoleName = Role.Admin };
+        var roles = snapshot.Roles.Select(name => new Role { Name = name }).ToArray();
+        db.Roles.AddRange(roles);
+        var admin = new Account { Email = email, PasswordHash = "", RoleId = roles.Single(r => r.Name == Role.Admin).Id };
         admin.PasswordHash = hasher.HashPassword(admin, password);
         db.Accounts.Add(admin);
         db.Schedules.Add(snapshot.Schedule);
@@ -40,25 +41,70 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         log.Write("Identità associativa aggiornata");
     }
 
-    public async Task RestoreAsync(Snapshot snapshot)
+    public async Task UpdateRoleAsync(Guid? id, string? name)
     {
-        var association = await db.Associations.SingleAsync();
-        var roles = await db.Roles.ToListAsync();
-        var removed = roles.Where(r => !snapshot.Roles.Contains(r.Name)).ToArray();
-        var removedNames = removed.Select(r => r.Name).ToArray();
-        if (removed.Length > 0 && await db.Accounts.AnyAsync(a => removedNames.Contains(a.RoleName)))
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var roles = await LoadRolesForUpdateAsync();
+        if (id is null)
+        {
+            var added = new Role { Name = name ?? throw new InvalidDataException() };
+            roles.Add(added);
+            db.Roles.Add(added);
+        }
+        else
+        {
+            var role = roles.SingleOrDefault(r => r.Id == id) ?? throw new InvalidDataException();
+            if (role.Name == Role.Admin) throw new InvalidDataException();
+            if (name is null)
+            {
+                if (await db.Accounts.AnyAsync(a => a.RoleId == role.Id)) throw new InvalidDataException();
+                roles.Remove(role);
+                db.Roles.Remove(role);
+            }
+            else
+            {
+                role.Name = name;
+            }
+        }
+        Role.ValidateSet(roles.Select(r => r.Name).ToArray());
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        log.Write("Ruoli associativi aggiornati");
+    }
+
+    private async Task<List<Role>> LoadRolesForUpdateAsync()
+    {
+        // Serialize edits and restores before checking the role count and case-insensitive uniqueness.
+        await db.Database.ExecuteSqlRawAsync("""LOCK TABLE "Roles" IN SHARE ROW EXCLUSIVE MODE""");
+        return await db.Roles.ToListAsync();
+    }
+
+    private async Task SaveWithRolesAsync(string[] names)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var roles = await LoadRolesForUpdateAsync();
+        var removed = roles.Where(r => !names.Contains(r.Name)).ToArray();
+        var removedIds = removed.Select(r => r.Id).ToArray();
+        if (removed.Length > 0 && await db.Accounts.AnyAsync(a => removedIds.Contains(a.RoleId)))
             throw new InvalidDataException();
 
         db.Roles.RemoveRange(removed);
-        foreach (var name in snapshot.Roles.Except(roles.Select(r => r.Name)))
+        foreach (var name in names.Except(roles.Select(r => r.Name)))
             db.Roles.Add(new Role { Name = name });
 
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
+
+    public async Task RestoreAsync(Snapshot snapshot)
+    {
+        var association = await db.Associations.SingleAsync();
         var schedule = await db.Schedules.SingleAsync();
         db.Entry(schedule).CurrentValues.SetValues(snapshot.Schedule);
         // Persist roles, schedule and branding together. Accounts are never imported or replaced.
         try
         {
-            await SaveAsync(association, snapshot.Brand, restoring: true);
+            await SaveAsync(association, snapshot.Brand, snapshot.Roles);
         }
         catch (DbUpdateException ex)
         {
@@ -67,7 +113,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         log.Write("Configurazione ripristinata dall’amministratore");
     }
 
-    private async Task SaveAsync(Association association, Branding brand, bool restoring = false)
+    private async Task SaveAsync(Association association, Branding brand, string[]? restoredRoles = null)
     {
         association.Name = brand.Name.Trim();
         association.Heading = brand.Heading.Trim();
@@ -76,7 +122,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         var replaced = new List<Guid>();
         async Task<Guid?> ReplaceAsync(string name, Guid? previous, byte[]? data)
         {
-            if (data is null && !restoring) return previous;
+            if (data is null && restoredRoles is null) return previous;
             Guid? next = null;
             if (data is not null)
             {
@@ -97,7 +143,14 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         {
             association.LogoId = await ReplaceAsync("logo.png", association.LogoId, brand.Logo);
             association.IconId = await ReplaceAsync("favicon.png", association.IconId, brand.Icon);
-            await db.SaveChangesAsync();
+            if (restoredRoles is null)
+            {
+                await db.SaveChangesAsync();
+            }
+            else
+            {
+                await SaveWithRolesAsync(restoredRoles);
+            }
         }
         catch
         {

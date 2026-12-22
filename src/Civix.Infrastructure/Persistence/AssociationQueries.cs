@@ -12,10 +12,10 @@ internal sealed class AssociationQueries(IDbContextFactory<CivixDb> factory, Att
             .SingleOrDefaultAsync();
     }
 
-    public async Task<string[]> GetRolesAsync()
+    public async Task<RoleView[]> GetRolesAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Roles.OrderBy(r => r.Name).Select(r => r.Name).ToArrayAsync();
+        return await db.Roles.OrderBy(r => r.Name).Select(r => new RoleView(r.Id, r.Name)).ToArrayAsync();
     }
 
     public async Task<PublicImage?> GetImageAsync(Guid id)

@@ -3,6 +3,7 @@ namespace Civix.Domain.Entities;
 public sealed class Role
 {
     public const string Admin = "Amministratore";
+    public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }
 
     public static void ValidateSet(string[] roles)

@@ -60,7 +60,7 @@ docker compose exec -T web cat /data/files/audit/setup.log
 ```
 
 1. Apri [Civix](http://127.0.0.1:8080) sul server e inserisci il codice.
-2. Crea il primo amministratore con email e password (12–128 caratteri). Scegli denominazione e ruoli aggiuntivi.
+2. Crea il primo amministratore con email e password (12–128 caratteri) e inserisci la denominazione dell’associazione. **Amministratore** è obbligatorio e permanente. Civix crea anche cinque ruoli predefiniti e modificabili, Coordinatore, Consigliere, Contabile, Caposquadra e Volontario.
 3. Imposta intestazione, colore, logo e favicon. Puoi aggiornare l’identità visiva anche dopo l’accesso in **Associazione**. Le immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
 4. Accedi e verifica **Diagnostica**. Solo ora esponi il servizio agli utenti.
 
@@ -83,6 +83,10 @@ docker compose up -d
 ```
 
 Il volume `postgres` contiene dati e pianificazioni, `attachments` i file e `keys` le chiavi ASP.NET Core. Evita `down -v` sulle installazioni da conservare. All’avvio EF Core applica le migrazioni. Prima di aggiornare conserva una copia coerente dei tre volumi a servizi fermi e del file di configurazione. **Diagnostica** mostra lo stato dei servizi, la verifica periodica di integrità degli allegati e gli ultimi 50 eventi operativi inviati dal processo web a Docker. Il pannello non richiede il socket Docker. Se il server non parte, consulta i log da terminale.
+
+Da **Associazione → Modifica ruoli** puoi aggiungere, rinominare o eliminare i ruoli facoltativi. Ogni ruolo ha un identificativo stabile. La rinomina conserva le assegnazioni. Prima di eliminare un ruolo riassegna gli account che lo usano. Amministratore resta obbligatorio e non può essere rinominato.
+
+Al primo avvio dopo la 0.2.0 la migrazione `StableRoleIds` associa gli account esistenti ai nuovi identificativi tramite il nome precedente. Esegui un backup del database prima di aggiornare. Gli archivi JSON versione 1 continuano a identificare i ruoli per nome. Dopo una rinomina esporta un nuovo archivio. Il ripristino di un archivio precedente viene rifiutato se rimuoverebbe un ruolo assegnato.
 
 Da **Associazione → Esporta configurazione** salva l’archivio JSON. Dopo il primo avvio, accedi come amministratore e apri **Associazione**. Esporta prima la configurazione corrente, seleziona il JSON Civix (max 3 MiB), conferma la sostituzione e scegli **Ripristina configurazione**. L’importazione sostituisce identità, immagini, ruoli e pianificazione. Gli account e le password restano invariati. Un archivio che rimuoverebbe un ruolo assegnato viene rifiutato. Per un backup completo conserva anche database, allegati e chiavi.
 
@@ -161,9 +165,9 @@ dotnet user-secrets set "ConnectionStrings:Civix" "Host=127.0.0.1;Port=5432;Data
 dotnet run --project src/Civix.Web -c Debug
 ```
 
-In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. In **Debug** con ambiente **Development** copia dalla console il **Codice di primo avvio Civix** e inseriscilo nel [wizard](http://localhost:5194). Il codice viene mostrato a ogni avvio fino alla creazione del primo amministratore. Evita di condividere l’output della console durante questa fase.
+In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. Con ambiente **Development**, sia in Debug sia in Release, copia dalla console il **Codice di primo avvio Civix** e inseriscilo nel [wizard](http://localhost:5194). Il codice viene mostrato a ogni avvio fino alla creazione del primo amministratore. Evita di condividere l’output della console durante questa fase.
 
-Il [registro di audit](#primo-avvio) resta disponibile anche in Release. Per leggerlo in sviluppo su Windows usa PowerShell.
+Il servizio Windows e gli ambienti diversi da Development scrivono il codice solo nel [registro di audit](#primo-avvio). Per leggerlo in sviluppo su Windows usa PowerShell.
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\Civix\Debug\files\audit\setup.log"

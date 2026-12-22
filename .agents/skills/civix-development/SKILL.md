@@ -19,7 +19,9 @@ Per una scrittura, segui `src/Civix.Web/Installation/Endpoints.cs` → `src/Civi
 
 ## Evolvere il database
 
-Mappa chiavi, relazioni, concorrenza e limiti in `CivixDb`. Verifica la migrazione generata e il relativo snapshot prima di applicarla. Con dotnet-ef 10 usa il progetto migratore come destinazione e l’host come startup.
+Mappa chiavi, relazioni, concorrenza e limiti in una classe `IEntityTypeConfiguration<T>` per entità in `src/Civix.Infrastructure/Persistence/Configurations`. `CivixDb` registra le configurazioni con `ApplyConfigurationsFromAssembly`. Se bastano le convenzioni EF Core, evita classi vuote.
+
+Verifica la migrazione generata e il relativo snapshot prima di applicarla. Con dotnet-ef 10 usa il progetto migratore come destinazione e l’host come startup.
 
 ```sh
 dotnet ef migrations add NomeModifica --project src/Migrators/Civix.Migrators.PostgreSQL --startup-project src/Civix.Web --context CivixDb --output-dir Migrations

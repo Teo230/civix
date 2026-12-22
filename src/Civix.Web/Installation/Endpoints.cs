@@ -38,6 +38,31 @@ public static class Endpoints
             catch (InvalidDataException) { return Results.Redirect("/associazione?esito=errore"); }
         }).RequireAuthorization("admin");
 
+        forms.MapPost("/ruoli", async (HttpRequest request, UpdateRoles command) =>
+        {
+            var form = await request.ReadFormAsync();
+            Guid? id = null;
+            if (form.ContainsKey("roleId"))
+            {
+                if (!Guid.TryParse(form["roleId"], out var roleId)) return Results.BadRequest();
+                id = roleId;
+            }
+            try
+            {
+                if (form["action"] == "delete" && id.HasValue)
+                    await command.DeleteAsync(id.Value);
+                else if (form["action"] == "save")
+                    await command.SaveAsync(id, form["roleName"].ToString());
+                else
+                    return Results.BadRequest();
+                return Results.Redirect("/associazione?esito=ruoli#ruoli");
+            }
+            catch (InvalidDataException)
+            {
+                return Results.Redirect("/associazione?esito=ruoli-errore#ruoli");
+            }
+        }).RequireAuthorization("admin");
+
         forms.MapPost("/ripristina", async (HttpRequest request, RestoreConfiguration command) =>
         {
             try
@@ -73,7 +98,7 @@ public static class Endpoints
         {
             if (form.ContainsKey("mode") || form.Files.GetFile("backup") != null) return Results.BadRequest();
             var result = await command.HandleAsync(form["token"].ToString(), form["email"].ToString(),
-                form["password"].ToString(), await BrandAsync(form), form["roles"].ToString());
+                form["password"].ToString(), await BrandAsync(form));
             return result switch
             {
                 SetupResult.AlreadyConfigured => Results.Conflict(),

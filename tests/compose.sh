@@ -41,7 +41,12 @@ TEST_SETUP_CODE="$code" node tests/smoke.mjs new
 if compose logs web | grep -F "$code" >/dev/null; then exit 1; fi
 compose down
 start
-node tests/smoke.mjs restart
+compose exec -T db psql -U civix -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO "Accounts" ("Id", "Email", "PasswordHash", "RoleId")
+SELECT gen_random_uuid(), 'assigned@example.test', '', "Id" FROM "Roles" WHERE "Name" = 'Volontario';
+SQL
+TEST_ASSIGNED_ROLE=1 node tests/smoke.mjs restart
+[[ $(compose exec -T db psql -U civix -Atc 'SELECT r."Name" FROM "Accounts" a JOIN "Roles" r ON a."RoleId" = r."Id" WHERE a."Email" = $$assigned@example.test$$') == Volontario ]]
 compose down
 project=restore
 start

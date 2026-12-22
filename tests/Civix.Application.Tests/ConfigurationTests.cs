@@ -23,22 +23,39 @@ public sealed class ConfigurationTests
         store.Configured = exists;
         store.CanCommit = commit;
         var result = await new ConfigureAssociation(store, audit)
-            .HandleAsync(code, "  Admin@Example.test ", "Example-12345", Brand, "Socio, socio");
+            .HandleAsync(code, "  Admin@Example.test ", "Example-12345", Brand);
         Assert.Equal(expected, result);
         Assert.Equal(expected == SetupResult.Created, audit.Completed);
         if (result == SetupResult.Created)
         {
             Assert.Equal("admin@example.test", store.Email);
-            Assert.Equal([Role.Admin, "Socio"], store.Saved!.Roles);
+            Assert.Equal(["Amministratore", "Coordinatore", "Consigliere", "Contabile", "Caposquadra", "Volontario"],
+                store.Saved!.Roles);
         }
         else Assert.Null(store.Saved);
+    }
+
+    [Fact]
+    public async Task RoleEditsKeepTheIdentifierAndReserveTheAdministratorName()
+    {
+        var command = new UpdateRoles(store);
+        var id = Guid.NewGuid();
+        await command.SaveAsync(id, " Socio ");
+        Assert.Equal(id, store.Edit!.Value.Id);
+        Assert.Equal("Socio", store.Edit.Value.Name);
+        await Assert.ThrowsAsync<InvalidDataException>(() => command.SaveAsync(id, "amministratore"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => command.SaveAsync(id, " "));
+        Assert.Equal("Socio", store.Edit.Value.Name);
+        await command.DeleteAsync(id);
+        Assert.Equal(id, store.Edit.Value.Id);
+        Assert.Null(store.Edit.Value.Name);
     }
 
     [Fact]
     public async Task RestoreRejectsUnsupportedVersionAndInvalidRolesBeforeWriting()
     {
         var restore = new RestoreConfiguration(store);
-        var snapshot = Snapshot.New(Brand, "Socio");
+        var snapshot = Snapshot.New(Brand) with { Roles = [Role.Admin, "Socio"] };
         foreach (var invalid in new[] { snapshot with { Version = 2 }, snapshot with { Roles = ["Socio"] } })
         {
             await Assert.ThrowsAsync<InvalidDataException>(() => restore.HandleAsync(JsonSerializer.SerializeToUtf8Bytes(invalid)));
@@ -46,6 +63,7 @@ public sealed class ConfigurationTests
         }
         await restore.HandleAsync(JsonSerializer.SerializeToUtf8Bytes(snapshot));
         Assert.Equal(Brand, store.Saved!.Brand);
+        Assert.Equal(snapshot.Roles, store.Saved.Roles);
         Assert.Null(store.Email);
     }
 
@@ -62,6 +80,12 @@ public sealed class ConfigurationTests
         public bool CanCommit { get; set; }
         public Snapshot? Saved { get; private set; }
         public string? Email { get; private set; }
+        public (Guid? Id, string? Name)? Edit { get; private set; }
+        public Task UpdateRoleAsync(Guid? id, string? name)
+        {
+            Edit = (id, name);
+            return Task.CompletedTask;
+        }
         public Task<bool> IsConfiguredAsync() => Task.FromResult(Configured);
         public Task<bool> TryCreateAsync(Snapshot snapshot, string email, string password)
         {
