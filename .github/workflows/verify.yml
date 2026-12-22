@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    outputs:
+      installer_id:
+        value: ${{ jobs.windows-service.outputs.installer_id }}
+      installer_sha256:
+        value: ${{ jobs.windows-service.outputs.installer_sha256 }}
 permissions:
   contents: read
 jobs:
@@ -39,6 +44,12 @@ jobs:
   windows-service:
     runs-on: windows-2025
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      installer_id: ${{ steps.upload.outputs.artifact-id }}
+      installer_sha256: ${{ steps.checksum.outputs.sha256 }}
     steps:
       - name: Checkout SHA-256 revision
         shell: bash
@@ -59,25 +70,26 @@ jobs:
           npx playwright install --no-shell chromium
       - name: Install, start and restart Civix as a Windows service
         run: ./tests/windows-service.ps1
+      - name: Record the tested installer's checksum
+        id: checksum
+        run: |
+          $hash = (Get-FileHash -LiteralPath 'artifacts/Civix-win-x64.zip' -Algorithm SHA256).Hash
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
       - name: Store the tested Windows installer
+        id: upload
         uses: actions/upload-artifact@v7
         with:
-          name: Civix-win-x64
+          name: Civix-win-x64-${{ github.run_attempt }}
           path: artifacts/Civix-win-x64.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
-      - name: Download the installer as in the release workflow
-        uses: actions/download-artifact@v8
-        with:
-          name: Civix-win-x64
-          path: ${{ runner.temp }}/download
-      - name: Compare the downloaded installer with the tested package
-        run: |
-          $tested = Get-FileHash -LiteralPath 'artifacts/Civix-win-x64.zip' -Algorithm SHA256
-          $downloaded = Get-FileHash -LiteralPath "$env:RUNNER_TEMP/download/Civix-win-x64.zip" -Algorithm SHA256
-          if ($downloaded.Hash -ne $tested.Hash) { throw 'Downloaded installer differs from the tested package.' }
-          Write-Host "Civix-win-x64.zip SHA256 $($tested.Hash)"
+      - name: Download and verify the exact installer from this attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALLER_ID: ${{ steps.upload.outputs.artifact-id }}
+          INSTALLER_SHA256: ${{ steps.checksum.outputs.sha256 }}
+        run: ./.github/scripts/Get-TestedInstaller.ps1
   compose:
     strategy:
       fail-fast: false

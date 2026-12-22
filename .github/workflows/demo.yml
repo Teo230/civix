@@ -6,6 +6,7 @@ on:
     types: [published]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: write
   packages: write
 env:
@@ -13,6 +14,7 @@ env:
 jobs:
   verify:
     permissions:
+      actions: read
       contents: read
     uses: ./.github/workflows/verify.yml
   demo:
@@ -29,6 +31,14 @@ jobs:
           gh auth setup-git
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+      - name: Download and verify the tested Windows installer before publishing
+        if: github.event_name == 'push' || github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALLER_ID: ${{ needs.verify.outputs.installer_id }}
+          INSTALLER_SHA256: ${{ needs.verify.outputs.installer_sha256 }}
+        run: ./.github/scripts/Get-TestedInstaller.ps1
       - name: Package corresponding source from the checked-out revision
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -134,12 +144,6 @@ jobs:
             docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$version"
             docker --config "$anonymous" pull "$IMAGE:latest"
           fi
-      - name: Download the tested Windows installer
-        if: github.event_name == 'push' || github.event_name == 'release'
-        uses: actions/download-artifact@v8
-        with:
-          name: Civix-win-x64
-          path: ${{ runner.temp }}
       - name: Publish and verify Windows, Compose, source and license notices
         if: github.event_name == 'push' || github.event_name == 'release'
         env:
