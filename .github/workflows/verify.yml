@@ -60,13 +60,24 @@ jobs:
       - name: Install, start and restart Civix as a Windows service
         run: ./tests/windows-service.ps1
       - name: Store the tested Windows installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Civix-win-x64
           path: artifacts/Civix-win-x64.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Download the installer as in the release workflow
+        uses: actions/download-artifact@v8
+        with:
+          name: Civix-win-x64
+          path: ${{ runner.temp }}/download
+      - name: Compare the downloaded installer with the tested package
+        run: |
+          $tested = Get-FileHash -LiteralPath 'artifacts/Civix-win-x64.zip' -Algorithm SHA256
+          $downloaded = Get-FileHash -LiteralPath "$env:RUNNER_TEMP/download/Civix-win-x64.zip" -Algorithm SHA256
+          if ($downloaded.Hash -ne $tested.Hash) { throw 'Downloaded installer differs from the tested package.' }
+          Write-Host "Civix-win-x64.zip SHA256 $($tested.Hash)"
   compose:
     strategy:
       fail-fast: false

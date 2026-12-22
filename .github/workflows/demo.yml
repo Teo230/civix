@@ -136,7 +136,7 @@ jobs:
           fi
       - name: Download the tested Windows installer
         if: github.event_name == 'push' || github.event_name == 'release'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: Civix-win-x64
           path: ${{ runner.temp }}
