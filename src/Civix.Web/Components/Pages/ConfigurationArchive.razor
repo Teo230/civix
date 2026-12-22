@@ -1,0 +1,28 @@
+@page "/archivio"
+@attribute [Authorize(Policy = "admin")]
+
+<PageTitle>Archivio configurazione · Civix</PageTitle>
+<div class="subheader">Sistema</div>
+<h1>Archivio configurazione</h1>
+<section class="card card-body settings-page">
+    <h2>Esporta</h2>
+    <p>L’archivio contiene identità, immagini, nomi dei ruoli e pianificazione. Sono esclusi permessi, criteri di accesso, account, schede e credenziali.</p>
+    <a class="btn" href="/configurazione.json" download>Esporta configurazione</a>
+    <hr />
+    <h2>Ripristina</h2>
+    @if (Result == "ripristinato") { <p role="status" class="alert alert-success">Configurazione ripristinata.</p> }
+    @if (Result == "archivio") { <p role="alert" class="alert alert-danger">Ripristino annullato. Verifica archivio, versione e ruoli in uso.</p> }
+    <form method="post" action="/azioni/ripristina" enctype="multipart/form-data">
+        <AntiforgeryToken />
+        <label>Archivio Civix (JSON, max 3 MiB)<input class="form-control" type="file" name="backup" accept=".json" required /></label>
+        <label class="form-check">
+            <input class="form-check-input" type="checkbox" name="confirm" value="yes" required />
+            <span class="form-check-label">Confermo di voler sostituire la configurazione attuale con quella dell’archivio.</span>
+        </label>
+        <button class="btn btn-outline-danger mt-3" type="submit">Ripristina configurazione</button>
+    </form>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+}

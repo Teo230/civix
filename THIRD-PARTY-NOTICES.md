@@ -13,6 +13,8 @@ The two license files are also served under `/_content/Civix.UI/`. Tabler is bui
 
 ## Framework, templates and container
 
+Civix uses [Microsoft.AspNetCore.Authentication.OpenIdConnect 10.0.16](https://github.com/dotnet/aspnetcore), [Microsoft.IdentityModel and System.IdentityModel.Tokens.Jwt 8.19.2](https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet) and [Microsoft.Bcl.Cryptography 10.0.16](https://github.com/dotnet/runtime) (MIT, Microsoft and contributors, unmodified).
+
 The application uses [Microsoft.Extensions.Hosting.WindowsServices and System.ServiceProcess.ServiceController 10.0.16](https://github.com/dotnet/runtime) (MIT, Microsoft Corporation, unmodified). The self-contained Windows package includes .NET and ASP.NET Core runtime packs. Keep the corresponding licenses and third-party notices under `app/notices`.
 
 Civix uses ASP.NET Core, including Blazor framework assets and adapted template files. The SDK resolves Microsoft.AspNetCore.App.Internal.Assets (MIT) for the selected .NET 10 patch. See the [ASP.NET Core repository](https://github.com/dotnet/aspnetcore) and [runtime notices](https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT).

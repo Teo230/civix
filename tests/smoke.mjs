@@ -35,7 +35,7 @@ try {
         await input('password').fill(password);
         await click('Continua');
         await input('name').fill(name);
-        if (stage === 'restore') await input('roles').fill('Provvisorio');
+        assert.equal(await input('roles').count(), 0);
         await click('Continua');
         if (stage === 'new') {
             await input('heading').fill('Unità di prova');
@@ -46,7 +46,8 @@ try {
     }
 
     await page.goto('/');
-    for (const path of ['/diagnostica', '/associazione', '/configurazione.json']) {
+    for (const path of ['/diagnostica', '/associazione', '/configurazione.json', '/accessi', '/ruoli', '/archivio',
+        '/autenticazione', '/rubrica', '/profilo', '/azioni/personale.json']) {
         const r = await context.request.get(path, { maxRedirects: 0 });
         assert([302, 401, 403].includes(r.status()), path + ' accessible without authentication');
     }
@@ -74,32 +75,81 @@ try {
     const auth = (await context.cookies()).find(c => c.name === '.AspNetCore.Cookies');
     assert.equal(auth?.secure, url.startsWith('https:'));
 
+    await page.waitForFunction(() => document.querySelector('#theme')?.onchange != null);
     await page.locator('#theme').selectOption('dark');
     await page.reload();
+    await page.waitForFunction(() => document.querySelector('#theme')?.onchange != null);
     assert.equal(await page.locator('html').getAttribute('data-bs-theme'), 'dark');
     await page.locator('#theme').selectOption('auto');
     assert.equal(await page.locator('html').getAttribute('data-bs-theme'), 'light');
     await page.locator('#toggle').click();
     assert.equal(await page.locator('#sidebar').isVisible(), false);
     await page.locator('#toggle').click();
-    await page.locator('#sidebar').getByText('Associazione').click();
+    const navigate = async path => {
+        const link = page.locator('#sidebar a[href="' + path + '"]');
+        await link.hover();
+        assert.equal(await link.evaluate(a => getComputedStyle(a).textDecorationLine), 'none');
+        await link.click();
+        await page.locator('#sidebar a.active[href="' + path + '"]').waitFor();
+    };
+    await navigate('/moduli');
+    await navigate('/rubrica');
+    await navigate('/autenticazione');
+    await input('minutes').waitFor();
+    assert.equal(await input('roleName').count(), 0);
+    await navigate('/accessi');
+    await input('team').waitFor();
+    assert.equal(await input('minutes').count(), 0);
+    await page.getByRole('link', { name: 'Il mio profilo' }).click();
+    await input('displayName').fill('Admin prova');
+    await click('Salva profilo');
+    await visible('Profilo aggiornato.');
+    assert.equal(await page.locator('.profile-button .text-truncate').innerText(), 'Admin prova');
+    assert.equal(await input('phone').count(), 0);
+    await navigate('/ruoli');
+    const roleEditor = label => page.locator('#ruoli details').filter({ has: page.locator('summary', { hasText: label }) });
+    const rename = async (before, after) => {
+        const editor = roleEditor(before);
+        await editor.locator('summary').click();
+        const id = await editor.locator('[name=roleId]').inputValue();
+        await editor.locator('[name=roleName]').fill(after);
+        await editor.getByText('Rinomina').click();
+        await visible('Ruoli salvati.');
+        assert.equal(await roleEditor(after).locator('[name=roleId]').inputValue(), id);
+    };
+    if (stage === 'restart' && process.env.TEST_ASSIGNED_ROLE) {
+        await rename('Volontario', 'Socio');
+        await roleEditor('Socio').locator('summary').click();
+        await roleEditor('Socio').getByText('Elimina').click();
+        await page.getByText(/Operazione annullata/).waitFor();
+        await rename('Socio', 'Volontario');
+    }
     if (stage === 'restore') {
-        await visible('Provvisorio');
         const missingCsrf = await context.request.post('/azioni/ripristina', { form: { confirm: 'yes' } });
         assert.equal(missingCsrf.status(), 400);
         const restore = async buffer => {
+            await navigate('/archivio');
             await input('backup').setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer });
             await input('confirm').check();
             await click('Ripristina configurazione');
         };
+        assert.equal((await context.request.post('/azioni/ruoli', { form: { action: 'save', roleName: 'Test' } })).status(), 400);
+        await rename('Volontario', 'Provvisorio');
+        const temporaryRole = page.locator('#ruoli summary').getByText('Provvisorio', { exact: true });
+        await temporaryRole.waitFor();
         await restore(Buffer.from('{"Version":2}'));
         await page.getByText(/Ripristino annullato/).waitFor();
-        await visible('Provvisorio');
+        await navigate('/ruoli');
+        await temporaryRole.waitFor();
         await restore(await readFile(archive));
         await visible('Configurazione ripristinata.');
+        await navigate('/ruoli');
         assert.equal(await page.getByText('Provvisorio').count(), 0);
     }
-    await visible('Volontario');
+    await roleEditor('Volontario').waitFor();
+    await navigate('/associazione');
+    assert.equal(await input('backup').count(), 0);
+    assert.equal(await input('roleName').count(), 0);
     if (stage === 'new') {
         await input('heading').fill('Nucleo di prova');
         await input('color').fill('#206040');
@@ -110,10 +160,14 @@ try {
     assert.equal(await input('color').inputValue(), '#206040');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.locator('#theme').selectOption('dark');
-    await page.locator('.mobile-nav summary').click();
-    await visible('Modifica identità');
-    await page.locator('.mobile-nav summary').click();
-    await page.locator('.mobile-nav').getByText('Stato').click();
+    await page.getByRole('link', { name: 'Il mio profilo' }).click();
+    await input('displayName').waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.locator('.mobile-nav').getByText('Rubrica').click();
+    await page.getByRole('heading', { name: 'Rubrica', exact: true }).waitFor();
+    await page.locator('.mobile-nav button').click();
+    await page.locator('#admin-menu a[href="/associazione"]').waitFor();
+    await page.locator('#admin-menu a[href="/diagnostica"]').click();
     await visible('Connesso');
     assert.equal(await page.locator('html').getAttribute('data-bs-theme'), 'dark');
     await visible('Scrivibile');
@@ -147,6 +201,8 @@ try {
     assert.deepEqual(await image.body(), logo);
     const snapshot = await (await context.request.get('/configurazione.json')).json();
     assert.equal(snapshot.Brand.Name, name);
+    assert.deepEqual([...snapshot.Roles].sort(),
+        ['Amministratore', 'Caposquadra', 'Consigliere', 'Contabile', 'Coordinatore', 'Volontario']);
     assert.equal(snapshot.Brand.Logo, logo.toString('base64'));
     assert(!JSON.stringify(snapshot).includes(password));
     if (stage === 'new') {

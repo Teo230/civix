@@ -22,5 +22,6 @@
     <Project Path="tests/Civix.Domain.Tests/Civix.Domain.Tests.csproj" />
     <Project Path="tests/Civix.Application.Tests/Civix.Application.Tests.csproj" />
     <Project Path="tests/Civix.Infrastructure.Tests/Civix.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Civix.Web.Tests/Civix.Web.Tests.csproj" />
   </Folder>
 </Solution>

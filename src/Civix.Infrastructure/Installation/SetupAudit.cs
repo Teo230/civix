@@ -33,11 +33,9 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log) : ISetupAu
             Write($"{DateTimeOffset.UtcNow:O} setup.pending token={token}");
         }
         log.Write($"Codice di primo avvio nel registro di audit locale {path}");
-#if DEBUG
         // Write directly to the developer console, bypassing all logging providers.
         if (environment.IsDevelopment() && !WindowsServiceHelpers.IsWindowsService())
             Console.WriteLine($"Codice di primo avvio Civix: {token}");
-#endif
     }
 
     public bool Accepts(string value) =>
@@ -50,7 +48,7 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log) : ISetupAu
         // The committed association also blocks replay if the process stops before redaction.
         try
         {
-            var redacted = Regex.Replace(File.ReadAllText(path), @"token=[A-F0-9]{64}", "token=[redacted]");
+            var redacted = Regex.Replace(File.Exists(path) ? File.ReadAllText(path) : "", @"token=[A-F0-9]{64}", "token=[redacted]");
             Write($"{redacted.TrimEnd()}{Environment.NewLine}{DateTimeOffset.UtcNow:O} setup.completed");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -1,4 +1,5 @@
 @inject IServiceDiagnostics Diagnostics
+@inject Civix.Application.Common.Interfaces.IAccountService Accounts
 @inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider Auth
 
 <div class="card card-body mb-3">
@@ -42,7 +43,18 @@
 
     private async Task Refresh()
     {
-        if (busy || !(await Auth.GetAuthenticationStateAsync()).User.IsInRole(Role.Admin)) return;
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        if (busy) return;
+        if (!user.IsInRole(Role.Admin) || !Guid.TryParse(user.FindFirst("stamp")?.Value, out var stamp) ||
+            !long.TryParse(user.FindFirst("issued")?.Value, out var issued) ||
+            await Accounts.SessionAsync(user.Actor(), stamp) is not { } account || !account.Roles.Contains(Role.Admin) ||
+            DateTimeOffset.FromUnixTimeSeconds(issued).AddMinutes(account.Minutes) <= DateTimeOffset.UtcNow)
+        {
+            entries = [];
+            job = null;
+            database = storage = status = "Sessione scaduta";
+            return;
+        }
         busy = true;
         try
         {

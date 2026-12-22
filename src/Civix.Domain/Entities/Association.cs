@@ -4,6 +4,12 @@ namespace Civix.Domain.Entities;
 
 public sealed class Association
 {
+    public int MinimumLength { get; set; } = 12;
+    public int SessionMinutes { get; set; } = 240;
+    public string? Authority { get; set; }
+    public string? ClientId { get; set; }
+    public string? ProtectedSecret { get; set; }
+
     public int Id { get; set; } = 1;
     public required string Name { get; set; }
     public string Heading { get; set; } = "";

@@ -29,7 +29,7 @@ Get-Content "$env:ProgramData\Civix\files\audit\setup.log"
 ```
 
 5. Apri [Civix](http://127.0.0.1:8080), inserisci il codice e configura amministratore e associazione. Il codice resta valido dopo un riavvio a wizard incompleto e viene oscurato nel registro alla creazione dell’amministratore. Proteggi anche le copie del registro. Se il database è già configurato accedi direttamente.
-6. Per ripristinare un archivio dopo il primo accesso, apri **Associazione**, esporta una copia della configurazione, seleziona l’archivio JSON e conferma **Ripristina configurazione**. Gli account e le password rimangono invariati.
+6. Per ripristinare un archivio dopo il primo accesso, apri **Archivio configurazione**, esporta una copia della configurazione, seleziona l’archivio JSON e conferma **Ripristina configurazione**. Gli account e le password rimangono invariati.
 
 La password di `postgres` serve solo durante la creazione. Lo script salva la stringa di connessione dell’utente dedicato in chiaro in `%ProgramData%\Civix\service.json`, leggibile da amministratori, SYSTEM e servizio. Proteggi anche le copie del file.
 

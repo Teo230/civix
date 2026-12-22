@@ -1,6 +1,6 @@
 # Civix
 
-**Civix è un gestionale self-hosted per le associazioni di volontariato di Protezione Civile.** Ogni installazione è dedicata a una sola associazione. La 0.2.0 introduce PostgreSQL, configurazione iniziale e pannello amministrativo. Per le prove usa solo dati fittizi.
+**Civix è un gestionale self-hosted per le associazioni di volontariato di Protezione Civile.** Ogni installazione è dedicata a una sola associazione. La [0.3.0](docs/release-notes/0.3.0.md) aggiunge inviti, recupero delle credenziali, OpenID Connect e permessi sui recapiti. Per le prove usa solo dati fittizi.
 
 Chi può partecipare alla prossima esercitazione? Quali attrezzature sono disponibili? Quali corsi hanno seguito i volontari?
 
@@ -40,7 +40,7 @@ A partire dalla 0.2.0 scarica `Civix-win-x64.zip` dagli allegati della [release]
 
 ## Installazione su Linux AMD64 e ARM64
 
-Usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Scarica [compose.yaml della 0.2.0](https://github.com/Teo230/civix/releases/download/0.2.0/compose.yaml) in una cartella vuota. Apri un terminale in quella cartella ed esegui
+Per provare la 0.3.0 dal checkout usa il [Compose dei sorgenti](compose.yaml) con `docker compose up -d --build` e il file `.env` descritto sotto. Per installare la precedente versione pubblicata usa Docker Engine e Docker Compose v2 su un server dedicato alle prove. Scarica [compose.yaml della 0.2.0](https://github.com/Teo230/civix/releases/download/0.2.0/compose.yaml) in una cartella vuota. Apri un terminale in quella cartella ed esegui
 
 ```bash
 umask 077
@@ -60,11 +60,21 @@ docker compose exec -T web cat /data/files/audit/setup.log
 ```
 
 1. Apri [Civix](http://127.0.0.1:8080) sul server e inserisci il codice.
-2. Crea il primo amministratore con email e password (12–128 caratteri). Scegli denominazione e ruoli aggiuntivi.
-3. Imposta intestazione, colore, logo e favicon. Puoi aggiornare l’identità visiva anche dopo l’accesso in **Associazione**. Le immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
+2. Crea il primo amministratore con email e password (12–128 caratteri) e inserisci la denominazione dell’associazione. **Amministratore** è obbligatorio e permanente. Civix crea anche cinque ruoli predefiniti e modificabili, Coordinatore, Consigliere, Contabile, Caposquadra e Volontario.
+3. Imposta intestazione, colore, logo e favicon. Puoi aggiornare l’identità visiva anche dopo l’accesso in **Identità visiva**. Le immagini sono pubbliche, in formato PNG, al massimo 1 MiB ciascuna.
 4. Accedi e verifica **Diagnostica**. Solo ora esponi il servizio agli utenti.
 
 Il codice resta valido dopo un riavvio fino alla creazione del primo amministratore. Il servizio lo oscura nel registro a configurazione conclusa. L’audit risiede in `audit/setup.log` dentro la cartella degli allegati. Proteggi questa cartella e le sue copie. I log ordinari indicano il percorso. Mantieni `CIVIX_DB_PASSWORD` in `.env` fuori da Git. Compose la usa per PostgreSQL e per costruire la stringa di connessione. Usa il formato esadecimale dell’esempio.
+
+### Accessi e permessi nella 0.3.0
+
+In alternativa al wizard imposta insieme `CIVIX_ADMIN_EMAIL`, `CIVIX_ADMIN_PASSWORD` e `CIVIX_ASSOCIATION_NAME` nel processo web prima del primo avvio. Valgono gli stessi limiti del wizard. Se manca un valore su database vuoto, l’avvio fallisce. Con un’associazione esistente il servizio ignora le tre variabili. Rimuovile dopo la configurazione. In Compose passale esplicitamente al servizio web tramite un override privato.
+
+La Home raccoglie le scorciatoie. Sul computer usa la barra laterale, sul telefono la barra inferiore e il pulsante **Menu** per le pagine amministrative. In alto, il pulsante **Il mio profilo** apre i dati personali, la modifica del nome visualizzato e il download JSON. Puoi aggiornare il telefono se il tuo ruolo consente la modifica del recapito personale.
+
+In **Volontari e accessi** crea una scheda, assegna uno o più ruoli e genera un invito. Comunica il codice in privato. Il destinatario apre **Imposta password con un codice** entro 30 minuti. Per il recupero del primo amministratore esegui sul server `docker compose exec -T web dotnet Civix.Web.dll --recover-admin email@example.org` sostituendo l’email. Usa il codice con la stessa procedura. Ogni reset, anche da server, revoca le sessioni e sospende l’accesso locale e federato finché il titolare imposta la nuova password. Se il codice scade ripeti il recupero. Evita di condividere l’output.
+
+Consulta la [guida della versione](docs/release-notes/0.3.0.md) per criteri di accesso, OpenID Connect, esportazioni e verifiche.
 
 ### Rete e PWA
 
@@ -84,7 +94,11 @@ docker compose up -d
 
 Il volume `postgres` contiene dati e pianificazioni, `attachments` i file e `keys` le chiavi ASP.NET Core. Evita `down -v` sulle installazioni da conservare. All’avvio EF Core applica le migrazioni. Prima di aggiornare conserva una copia coerente dei tre volumi a servizi fermi e del file di configurazione. **Diagnostica** mostra lo stato dei servizi, la verifica periodica di integrità degli allegati e gli ultimi 50 eventi operativi inviati dal processo web a Docker. Il pannello non richiede il socket Docker. Se il server non parte, consulta i log da terminale.
 
-Da **Associazione → Esporta configurazione** salva l’archivio JSON. Dopo il primo avvio, accedi come amministratore e apri **Associazione**. Esporta prima la configurazione corrente, seleziona il JSON Civix (max 3 MiB), conferma la sostituzione e scegli **Ripristina configurazione**. L’importazione sostituisce identità, immagini, ruoli e pianificazione. Gli account e le password restano invariati. Un archivio che rimuoverebbe un ruolo assegnato viene rifiutato. Per un backup completo conserva anche database, allegati e chiavi.
+Da **Ruoli e permessi** puoi aggiungere, rinominare o eliminare i ruoli facoltativi. Ogni ruolo ha un identificativo stabile. La rinomina conserva le assegnazioni. Prima di eliminare un ruolo riassegna gli account che lo usano. Amministratore resta obbligatorio e non può essere rinominato.
+
+Al primo avvio dopo la 0.2.0 la migrazione `StableRoleIds` associa gli account esistenti ai nuovi identificativi tramite il nome precedente. Esegui un backup del database prima di aggiornare. Gli archivi JSON versione 1 continuano a identificare i ruoli per nome. Dopo una rinomina esporta un nuovo archivio. Il ripristino di un archivio precedente viene rifiutato se rimuoverebbe un ruolo assegnato.
+
+Da **Archivio configurazione → Esporta configurazione** salva l’archivio JSON. Dopo il primo avvio, accedi come amministratore e apri **Archivio configurazione**. Esporta prima la configurazione corrente, seleziona il JSON Civix (max 3 MiB), conferma la sostituzione e scegli **Ripristina configurazione**. L’importazione sostituisce identità, immagini, nomi dei ruoli e pianificazione. Il JSON esclude le schede, i permessi, il provider e i criteri di accesso. Gli account e le password restano invariati. Un archivio che rimuoverebbe un ruolo assegnato viene rifiutato. Per un backup completo conserva anche database, allegati e chiavi.
 
 ## Distribuzione Docker
 
@@ -132,6 +146,7 @@ La struttura segue le [linee guida di CleanArchitectureWithBlazorServer](https:/
 | Civix.Migrators.PostgreSQL | Migrazioni e snapshot EF Core |
 | Civix.Web | Avvio, composizione dei servizi, pagine Blazor ed endpoint HTTP |
 | Civix.UI | Componenti Razor condivisi e risorse grafiche |
+| Civix.Web.Tests | Verifica del flusso OpenID Connect con provider simulato in memoria |
 
 Esegui `dotnet test Civix.slnx` per verificare le regole di dominio, i casi d’uso e la corrispondenza tra modello e migrazioni senza collegarti al database. Vedi [AGENTS.md](AGENTS.md) e [civix-development](.agents/skills/civix-development/SKILL.md) per le convenzioni di sviluppo e formattazione.
 
@@ -161,9 +176,9 @@ dotnet user-secrets set "ConnectionStrings:Civix" "Host=127.0.0.1;Port=5432;Data
 dotnet run --project src/Civix.Web -c Debug
 ```
 
-In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. In **Debug** con ambiente **Development** copia dalla console il **Codice di primo avvio Civix** e inseriscilo nel [wizard](http://localhost:5194). Il codice viene mostrato a ogni avvio fino alla creazione del primo amministratore. Evita di condividere l’output della console durante questa fase.
+In Visual Studio apri `Civix.slnx`, scegli **Civix.Web**, **Debug**, profilo **http** o **https** e premi **F5**. Civix applica le migrazioni all’avvio. Con ambiente **Development**, sia in Debug sia in Release, copia dalla console il **Codice di primo avvio Civix** e inseriscilo nel [wizard](http://localhost:5194). Il codice viene mostrato a ogni avvio fino alla creazione del primo amministratore. Evita di condividere l’output della console durante questa fase.
 
-Il [registro di audit](#primo-avvio) resta disponibile anche in Release. Per leggerlo in sviluppo su Windows usa PowerShell.
+Il servizio Windows e gli ambienti diversi da Development scrivono il codice solo nel [registro di audit](#primo-avvio). Per leggerlo in sviluppo su Windows usa PowerShell.
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\Civix\Debug\files\audit\setup.log"
@@ -181,7 +196,11 @@ Le variabili d’ambiente e gli argomenti da riga di comando prevalgono sugli Us
 dotnet ef migrations add Nome -p src/Migrators/Civix.Migrators.PostgreSQL -s src/Civix.Web -c CivixDb -o Migrations
 ```
 
-### Prova ripetibile 0.2.0
+### Prova ripetibile 0.3.0
+
+Esegui `dotnet test Civix.slnx -c Release`. Per includere il test di migrazione e revoca imposta `CIVIX_TEST_POSTGRES` con una stringa Npgsql per un database di prova dove puoi creare schemi. Il test usa uno schema temporaneo con nome casuale, verifica la migrazione dalla 0.2.0 e rimuove solo quello schema. Senza la variabile il test viene saltato. Il job `tests` di GitHub Actions lo esegue con PostgreSQL 17.
+
+Con Bash esegui `bash tests/release-version.sh` per controllare la numerazione delle release. Il workflow della demo usa la versione del progetto web come base della serie e incrementa la patch per i push successivi su `main`.
 
 Su Linux con Docker, Compose v2, Bash, Node.js 22+, npm, OpenSSL e curl esegui
 
@@ -190,7 +209,7 @@ Su Linux con Docker, Compose v2, Bash, Node.js 22+, npm, OpenSSL e curl esegui
 bash tests/compose.sh
 ```
 
-La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete. Su GitHub Actions Chromium installa, avvia e rimuove la PWA in un profilo temporaneo.
+La [verifica automatica](.github/workflows/verify.yml) usa runner nativi AMD64 e ARM64. Lo [script](tests/compose.sh) crea progetti isolati sulla porta 18080 (modificabile con `TEST_PORT`) e rimuove i soli volumi di prova al termine. Su un terzo progetto usa [l’override di prova](tests/compose.bootstrap.yaml) per cambiare le variabili al secondo avvio e verificare che rimanga un solo amministratore. Il [test browser](tests/smoke.mjs) controlla anche gli accessi negati, un archivio incompatibile, i temi, la navigazione a 375 px, la diagnostica e il comportamento senza rete. Su GitHub Actions Chromium installa, avvia e rimuove la PWA in un profilo temporaneo.
 
 Consulta [Verify Civix](https://github.com/Teo230/civix/actions/workflows/verify.yml) per i risultati della revisione. Gli scenari coprono il primo avvio, la persistenza dopo il riavvio e il ripristino amministrativo con conservazione dell’account. Le prove mobile usano la finestra ridimensionata di Chromium. Restano da verificare i dispositivi fisici e le configurazioni di rete di ogni sede.
 

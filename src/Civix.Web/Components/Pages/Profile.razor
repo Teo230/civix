@@ -1,0 +1,65 @@
+@page "/profilo"
+@attribute [Authorize]
+@inject IAccessStore Store
+
+<PageTitle>Il mio profilo · Civix</PageTitle>
+<div class="subheader">Area personale</div>
+<h1>Il mio profilo</h1>
+@if (Result == "ok") { <p class="alert alert-success" role="status">Profilo aggiornato.</p> }
+@if (Result == "errore") { <p class="alert alert-danger" role="alert">Controlla i dati del profilo e riprova.</p> }
+@if (profile != null)
+{
+    var data = profile.Data;
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <section class="card card-body">
+                <h2>Account</h2>
+                <dl class="profile-info">
+                    <dt>Email di accesso</dt>
+                    <dd>@data.Email</dd>
+                    @if (data.Name != null)
+                    {
+                        <dt>Nome e cognome</dt>
+                        <dd>@data.Name</dd>
+                        <dt>Squadra</dt>
+                        <dd>@(string.IsNullOrEmpty(data.Team) ? "Non assegnata" : data.Team)</dd>
+                    }
+                    <dt>Ruoli</dt>
+                    <dd>@string.Join(", ", data.Roles)</dd>
+                    @if (data.Name != null && !profile.CanEditPhone)
+                    {
+                        <dt>Telefono</dt>
+                        <dd>@(data.Phone ?? "Non inserito")</dd>
+                    }
+                </dl>
+                <a class="btn" href="/azioni/personale.json" download>Scarica i miei dati (JSON)</a>
+            </section>
+        </div>
+        <div class="col-lg-7">
+            <form method="post" class="card card-body gap-3" action="/azioni/profilo">
+                <AntiforgeryToken />
+                <h2>Modifica profilo</h2>
+                <div>
+                    <label class="form-label" for="display-name">Nome visualizzato</label>
+                    <input class="form-control" id="display-name" name="displayName" maxlength="60" autocomplete="nickname"
+                           value="@data.DisplayName" placeholder="Il mio profilo" aria-describedby="display-hint" />
+                    <p class="form-hint" id="display-hint">Compare sulla tua barra in alto. Il nome nella scheda del volontario resta invariato.</p>
+                </div>
+                @if (profile.CanEditPhone)
+                {
+                    <label class="form-label">Telefono in rubrica
+                        <input class="form-control" type="tel" autocomplete="tel" name="phone" maxlength="40" value="@data.Phone" />
+                    </label>
+                }
+                <button class="btn btn-primary align-self-start">Salva profilo</button>
+            </form>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+    private UserProfile? profile;
+    protected override async Task OnInitializedAsync() => profile = await Store.ProfileAsync(Http.User.Actor());
+}

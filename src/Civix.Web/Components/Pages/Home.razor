@@ -1,4 +1,5 @@
 @page "/"
+@inject Civix.Web.Extensions.OidcSettings Oidc
 
 @if (Brand is null)
 {
@@ -17,33 +18,39 @@ else if (!Http.User.Identity!.IsAuthenticated)
         <form class="sheet" method="post" action="/azioni/accedi">
             <AntiforgeryToken />
             <h2>Accedi a Civix</h2>
+            @if (Result == "attivato") { <p class="alert alert-success">Password impostata. Puoi accedere.</p> }
             @if (Result == "creato") { <p class="alert alert-success">Configurazione completata. Accedi con il nuovo account.</p> }
             @if (Result == "accesso") { <p role="alert" class="alert alert-danger">Email o password errata.</p> }
             <label>Email<input class="form-control" name="email" type="email" autocomplete="username" required /></label>
             <label>Password<input class="form-control" name="password" type="password" autocomplete="current-password" required /></label>
             <button class="btn btn-primary w-100">Accedi</button>
+            <a href="/attiva">Imposta password con un codice</a>
+            @if (Oidc.Enabled)
+            {
+                <button class="btn w-100" formaction="/azioni/oidc" formnovalidate>Accedi con OpenID Connect</button>
+            }
         </form>
     </div>
 }
 else
 {
     <PageTitle>Home · @Brand.Name</PageTitle>
-    <div class="subheader">Area di lavoro</div>
+    <div class="subheader">Home</div>
     <h1>@Brand.Name</h1>
-    <p class="text-secondary">@Http.User.Identity.Name · @Role.Admin</p>
+    <p class="text-secondary">Accesso rapido</p>
     <div class="row g-3">
+        <div class="col-md"><a class="card-link" href="/rubrica">
+            <CivixCard Icon="contact_phone" Title="Rubrica">Consulta i recapiti dei volontari.</CivixCard>
+        </a></div>
+        <div class="col-md"><a class="card-link" href="/moduli">
+            <CivixCard Icon="grid_view" Title="Moduli">Esplora le funzioni previste per l’associazione.</CivixCard>
+        </a></div>
         @if (Http.User.IsInRole(Role.Admin))
         {
-            <div class="col-md-6"><a class="card-link" href="/associazione">
-                <CivixCard Icon="domain" Title="Associazione">Aggiorna il logo, i colori e l’intestazione.</CivixCard>
-            </a></div>
-            <div class="col-md-6"><a class="card-link" href="/diagnostica">
-                <CivixCard Icon="monitor_heart" Title="Diagnostica">Controlla i servizi, le pianificazioni e i log.</CivixCard>
+            <div class="col-md"><a class="card-link" href="/accessi">
+                <CivixCard Icon="group" Title="Volontari e accessi">Crea una scheda o genera un invito.</CivixCard>
             </a></div>
         }
-        <div class="col-md-6"><a class="card-link" href="/moduli">
-            <CivixCard Icon="grid_view" Title="Panoramica dei moduli">Esplora le funzioni previste per i volontari.</CivixCard>
-        </a></div>
     </div>
 }
 

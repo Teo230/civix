@@ -1,17 +1,9 @@
-using Civix.Application.Common.Interfaces;
-using Civix.Application.Features.Associations.Commands;
-using Civix.Domain.Entities;
-using Civix.Infrastructure;
+using Civix.Application.Features.Access;
 using Civix.Infrastructure.Installation;
-using Civix.Migrators.PostgreSQL;
 using Civix.Web.Components;
+using Civix.Web.Extensions;
 using Civix.Web.Installation;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Hosting.WindowsServices;
-using Microsoft.Extensions.Logging.EventLog;
 
 if (args is ["--provision-postgres", var port])
 {
@@ -19,106 +11,46 @@ if (args is ["--provision-postgres", var port])
     return;
 }
 
+var recovery = args.Contains("--recover-admin");
+if (recovery && (args is not ["--recover-admin", _] || string.IsNullOrWhiteSpace(args[1])))
+{
+    Console.Error.WriteLine("Uso: Civix.Web --recover-admin email");
+    Environment.ExitCode = 2;
+    return;
+}
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
-    Args = args,
+    Args = recovery ? [] : args,
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
 });
 
-if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
-{
-    var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Civix");
-    builder.Configuration.AddJsonFile(Path.Combine(data, "service.json"), optional: false, reloadOnChange: false);
-    builder.Services.AddWindowsService(options => options.ServiceName = "Civix");
-    builder.Services.Configure<EventLogSettings>(options =>
-    {
-        if (OperatingSystem.IsWindows()) options.SourceName = "Civix";
-    });
-    builder.Services.AddDataProtection()
-        .SetApplicationName("Civix")
-        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data, "keys")))
-        .ProtectKeysWithDpapi(protectToLocalMachine: true);
-}
-else if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddDataProtection().SetApplicationName("Civix.Debug");
-    builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme,
-        options => options.Cookie.Name = "Civix.Debug");
-}
-
-var connection = builder.Configuration.GetConnectionString("Civix");
-if (string.IsNullOrWhiteSpace(connection))
-    throw new InvalidOperationException("Set ConnectionStrings:Civix in configuration or User Secrets.");
-builder.Services.AddInfrastructure(connection, PostgreSqlMigrations.AssemblyName);
-builder.Services.AddScoped<ConfigureAssociation>();
-builder.Services.AddScoped<UpdateIdentity>();
-builder.Services.AddScoped<RestoreConfiguration>();
-builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
-{
-    options.LoginPath = "/";
-    options.AccessDeniedPath = "/";
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    options.ExpireTimeSpan = TimeSpan.FromHours(4);
-    options.Events.OnValidatePrincipal = async context =>
-    {
-        var accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountService>();
-        if (!Guid.TryParse(context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
-            || !await accounts.IsAdministratorAsync(id))
-            context.RejectPrincipal();
-    };
-});
-builder.Services.AddAuthorizationBuilder().AddPolicy("admin", p => p.RequireRole(Role.Admin));
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("access", limiter =>
-    {
-        limiter.PermitLimit = 20;
-        limiter.Window = TimeSpan.FromMinutes(1);
-    });
-});
+builder.ConfigureWindowsService(recovery);
+builder.Services.AddCivixServices(builder.Configuration);
+builder.Services.AddCivixSecurity();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
-// Trust the scheme forwarded by the local reverse proxy only.
-app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto });
-
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+if (recovery)
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
+    await using var scope = app.Services.CreateAsyncScope();
+    try
+    {
+        var store = scope.ServiceProvider.GetRequiredService<IAccessStore>();
+        Console.WriteLine(await store.RecoverAsync(args[1].Trim().ToLowerInvariant()));
+    }
+    catch (InvalidDataException)
+    {
+        Console.Error.WriteLine("Amministratore attivo non trovato.");
+        Environment.ExitCode = 1;
+    }
+    return;
 }
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.Use(async (http, next) =>
-{
-    http.Response.Headers.XContentTypeOptions = "nosniff";
-    http.Response.Headers.CacheControl = "no-cache, no-store";
-    await next();
-});
-app.UseRateLimiter();
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseAntiforgery();
+
+app.UseCivixPipeline();
 app.MapInstallation();
-
-// Keep the source offer available independently of the Blazor circuit.
-app.MapGet("/licenza", () => Results.File(Path.Combine(AppContext.BaseDirectory, "LICENSE"), "text/plain; charset=utf-8"));
-app.MapGet("/attribuzioni", () => Results.File(Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.md"), "text/plain; charset=utf-8"));
-app.MapGet("/sorgenti", () =>
-{
-    var archive = Path.Combine(AppContext.BaseDirectory, "civix-source.zip");
-    if (File.Exists(archive))
-        return Results.File(archive, "application/zip", "civix-source.zip");
-
-    return Results.Redirect("https://github.com/Teo230/civix");
-});
-
+app.MapDistribution();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

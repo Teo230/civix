@@ -1,0 +1,98 @@
+@page "/accessi"
+@attribute [Authorize(Policy = "admin")]
+@inject IAccessStore Store
+@inject IAssociationQueries Queries
+@inject Civix.Web.Extensions.OidcSettings Oidc
+
+<PageTitle>Volontari e accessi · Civix</PageTitle>
+<div class="subheader">Associazione</div>
+<h1>Volontari e accessi</h1>
+@if (Result == "ok") { <p class="alert alert-success" role="status">Modifiche salvate.</p> }
+@if (Result == "errore") { <p class="alert alert-danger" role="alert">Operazione annullata. Controlla i dati, l’unicità dell’account e i permessi selezionati.</p> }
+@if (members != null)
+{
+    <section class="card card-body settings-page">
+        <h2>Volontari (@members.Length)</h2>
+        <p>Crea la scheda, poi aprila per assegnare i ruoli e generare il codice di invito.</p>
+        <form method="post" action="/azioni/accessi" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+            <AntiforgeryToken />
+            <label class="flex-fill">Nome e cognome<input class="form-control" name="name" maxlength="100" required /></label>
+            <label class="flex-fill">Squadra<input class="form-control" name="team" maxlength="60" /></label>
+            <button class="btn btn-primary" name="action" value="register">Crea scheda</button>
+        </form>
+        @foreach (var person in members)
+        {
+            <details class="border-top py-3 text-break">
+                <summary><strong>@person.Name</strong> @person.Team · @(person.AccountId == null ? "Da invitare" : person.Disabled ? "Disattivato" : person.Activated ? "Attivo" : "In attesa")</summary>
+                @if (person.AccountId == Http.User.Actor())
+                {
+                    <p class="mt-2">Questo è il tuo account. Per modificare i dati personali apri <a href="/profilo">Il mio profilo</a>.</p>
+                }
+                else
+                {
+                    <form class="mt-3" method="post" action="/azioni/accessi">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="id" value="@(person.AccountId ?? person.Id)" />
+                        @if (person.AccountId == null)
+                        {
+                            <label class="w-100">Email<input class="form-control" type="email" name="email" required maxlength="254" /></label>
+                        }
+                        else
+                        {
+                            <p>@person.Email</p>
+                        }
+                        <fieldset class="my-3">
+                            <legend class="form-label">Ruoli cumulabili</legend>
+                            @foreach (var role in roles)
+                            {
+                                <label class="me-3"><input type="checkbox" name="roles" value="@role.Id" checked="@person.Roles.Contains(role.Id)" /> @role.Name</label>
+                            }
+                        </fieldset>
+                        @if (person.AccountId == null)
+                        {
+                            <button class="btn btn-primary" name="action" value="invite">Genera invito</button>
+                        }
+                        else
+                        {
+                            <p class="form-hint">Ogni modifica revoca le sessioni e i codici precedenti. Il reset sospende l’accesso fino alla scelta della nuova password. Per un invito in attesa, genera un nuovo codice dopo le modifiche.</p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn" name="action" value="roles">Salva ruoli</button>
+                                @if (person.Disabled)
+                                {
+                                    <button class="btn" name="action" value="enable">Riattiva</button>
+                                }
+                                else
+                                {
+                                    <button class="btn" name="action" value="reset">Nuovo codice password</button>
+                                    <button class="btn btn-outline-danger" name="action" value="disable">Disattiva</button>
+                                }
+                            </div>
+                            @if (person.Linked)
+                            {
+                                <button class="btn mt-2" name="action" value="unlink">Scollega OpenID Connect</button>
+                            }
+                            else if (Oidc.Enabled)
+                            {
+                                <label class="mt-2">Identificativo verificato (sub)<input class="form-control" name="subject" maxlength="255" /></label>
+                                <button class="btn" name="action" value="link">Collega OpenID Connect</button>
+                            }
+                        }
+                    </form>
+                }
+            </details>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+    private Member[]? members;
+    private RoleView[] roles = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        roles = await Queries.GetRolesAsync();
+        members = await Store.MembersAsync();
+    }
+}

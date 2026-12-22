@@ -13,13 +13,20 @@
                 @if (Brand?.Heading is { Length: > 0 }) { <small>@Brand.Heading</small> }
             </span>
         </a>
-        <select id="theme" class="form-select w-auto" aria-label="Tema">
-            <option value="auto">Automatico</option>
-            <option value="light">Chiaro</option>
-            <option value="dark">Scuro</option>
-        </select>
+        <label class="theme-picker" title="Tema">
+            <CivixIcon Name="contrast" />
+            <select id="theme" class="form-select w-auto" aria-label="Tema">
+                <option value="auto">Automatico</option>
+                <option value="light">Chiaro</option>
+                <option value="dark">Scuro</option>
+            </select>
+        </label>
         @if (SignedIn)
         {
+            <NavLink class="btn profile-button" href="/profilo" aria-label="Il mio profilo" title="Il mio profilo">
+                <CivixIcon Name="account_circle" />
+                <span class="text-truncate">@(string.IsNullOrEmpty(DisplayName) ? "Il mio profilo" : DisplayName)</span>
+            </NavLink>
             <form method="post" action="/azioni/esci">
                 <AntiforgeryToken />
                 <button class="btn btn-icon" title="Esci" aria-label="Esci"><CivixIcon Name="logout" /></button>
@@ -29,40 +36,28 @@
     @if (SignedIn)
     {
         <nav id="sidebar" aria-label="Menu principale">
-            <details open>
-                <summary>Area di lavoro</summary>
-                <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
-                <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
-            </details>
+            <div class="subheader">Area di lavoro</div>
+            @Workspace
             @if (Admin)
             {
-                <details open>
-                    <summary>Amministrazione</summary>
-                    <NavLink href="/associazione"><CivixIcon Name="domain" />Associazione</NavLink>
-                    <NavLink href="/diagnostica"><CivixIcon Name="monitor_heart" />Diagnostica</NavLink>
-                </details>
+                <AdminLinks />
             }
         </nav>
         <nav class="mobile-nav" aria-label="Navigazione mobile">
-            <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
-            <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
+            @Workspace
             @if (Admin)
             {
-                <NavLink href="/diagnostica"><CivixIcon Name="monitor_heart" />Stato</NavLink>
-                <details>
-                    <summary><CivixIcon Name="bolt" />Azioni</summary>
-                    <div class="card p-2">
-                        <a href="/associazione">Modifica identità</a>
-                        <a href="/configurazione.json" download>Esporta configurazione</a>
-                    </div>
-                </details>
+                <button type="button" popovertarget="admin-menu"><CivixIcon Name="menu" />Menu</button>
+                <div popover="auto" id="admin-menu">
+                    <AdminLinks />
+                </div>
             }
         </nav>
     }
     <main id="content">@Body</main>
     <footer>
         <nav class="d-flex flex-wrap gap-3" aria-label="Licenza e sorgenti">
-            <span>Civix 0.2.0</span>
+            <span>Civix 0.3.0</span>
             <a href="sorgenti">Codice sorgente</a>
             <a href="licenza">AGPL-3.0-only</a>
             <a href="attribuzioni">Licenze di terzi</a>
@@ -78,5 +73,11 @@
     [CascadingParameter] private AssociationView? Brand { get; set; }
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     private bool SignedIn => Http.User.Identity?.IsAuthenticated == true;
+    private string? DisplayName => Http.User.FindFirst("display_name")?.Value;
+    private static RenderFragment Workspace => @<text>
+        <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
+        <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
+        <NavLink href="/rubrica"><CivixIcon Name="contact_phone" />Rubrica</NavLink>
+    </text>;
     private bool Admin => Http.User.IsInRole(Role.Admin);
 }

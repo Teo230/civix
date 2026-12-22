@@ -14,6 +14,8 @@ public sealed class PersistenceTests
             .UseNpgsql(pg => pg.MigrationsAssembly(PostgreSqlMigrations.AssemblyName)).Options;
         using var db = new CivixDb(options);
         Assert.Contains("20261220172356_Foundation", db.Database.GetMigrations());
+        Assert.Contains("20261222183046_VolunteerAccess", db.Database.GetMigrations());
+        Assert.Contains("20261222191359_ProfileDisplayName", db.Database.GetMigrations());
         Assert.False(db.Database.HasPendingModelChanges());
     }
 }
