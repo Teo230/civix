@@ -1,0 +1,6 @@
+services:
+  web:
+    environment:
+      CIVIX_ASSOCIATION_NAME: Demo
+      CIVIX_ADMIN_EMAIL: ${TEST_ADMIN_EMAIL:-first@example.test}
+      CIVIX_ADMIN_PASSWORD: Test-only-bootstrap-030

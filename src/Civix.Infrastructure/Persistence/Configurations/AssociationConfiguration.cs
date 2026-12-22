@@ -8,6 +8,8 @@ internal sealed class AssociationConfiguration : IEntityTypeConfiguration<Associ
 {
     public void Configure(EntityTypeBuilder<Association> builder)
     {
+        builder.Property(a => a.MinimumLength).HasDefaultValue(12);
+        builder.Property(a => a.SessionMinutes).HasDefaultValue(240);
         builder.ToTable(t => t.HasCheckConstraint("single_association", "\"Id\" = 1"));
 
         builder.Property(a => a.Id).ValueGeneratedNever();

@@ -13,6 +13,17 @@ public sealed class ConfigurationTests
     private readonly Store store = new();
     private readonly Audit audit = new();
 
+    [Fact]
+    public async Task ServerInitializationCannotReplaceTheFirstAdministrator()
+    {
+        var command = new ConfigureAssociation(store, audit);
+        store.CanCommit = true;
+        Assert.Equal(SetupResult.Created, await command.InitializeAsync("first@example.test", "Example-12345", Brand));
+        store.Configured = true;
+        Assert.Equal(SetupResult.AlreadyConfigured, await command.InitializeAsync("next@example.test", "Example-12345", Brand));
+        Assert.Equal("first@example.test", store.Email);
+    }
+
     [Theory]
     [InlineData(false, "wrong", true, SetupResult.InvalidCode)]
     [InlineData(true, "valid", true, SetupResult.AlreadyConfigured)]

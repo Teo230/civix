@@ -1,7 +1,13 @@
 namespace Civix.Domain.Entities;
 
+public enum AccessScope { None, Self, Team, Association }
+
 public sealed class Role
 {
+    public AccessScope ReadScope { get; set; } = AccessScope.Self;
+    public AccessScope WriteScope { get; set; }
+    public bool CanExport { get; set; }
+
     public const string Admin = "Amministratore";
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }

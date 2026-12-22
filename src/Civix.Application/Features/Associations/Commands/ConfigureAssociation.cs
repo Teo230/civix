@@ -17,6 +17,17 @@ public sealed class ConfigureAssociation(IAssociationStore store, ISetupAudit au
         if (await store.IsConfiguredAsync()) return SetupResult.AlreadyConfigured;
         if (!audit.Accepts(code)) return SetupResult.InvalidCode;
 
+        return await CreateAsync(email, password, brand);
+    }
+
+    public async Task<SetupResult> InitializeAsync(string email, string password, Branding brand)
+    {
+        if (await store.IsConfiguredAsync()) return SetupResult.AlreadyConfigured;
+        return await CreateAsync(email, password, brand);
+    }
+
+    private async Task<SetupResult> CreateAsync(string email, string password, Branding brand)
+    {
         var snapshot = Snapshot.New(brand);
         snapshot.Validate();
         email = email.Trim().ToLowerInvariant();

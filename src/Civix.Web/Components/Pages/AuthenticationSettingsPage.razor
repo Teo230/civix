@@ -1,0 +1,38 @@
+@page "/autenticazione"
+@attribute [Authorize(Policy = "admin")]
+@inject IAccessStore Store
+
+<PageTitle>Autenticazione · Civix</PageTitle>
+<div class="subheader">Sistema</div>
+<h1>Autenticazione</h1>
+@if (Result == "ok") { <p class="alert alert-success" role="status">Modifiche salvate.</p> }
+@if (Result == "errore") { <p class="alert alert-danger" role="alert">Controlla i limiti dei criteri o i dati del provider.</p> }
+@if (settings != null)
+{
+    <form method="post" action="/azioni/accessi" class="card card-body settings-page gap-3 mb-3">
+        <AntiforgeryToken />
+        <h2>Criteri di accesso</h2>
+        <label>Caratteri minimi per le nuove password<input class="form-control" name="minimum" type="number" min="12" max="64" required value="@settings.MinimumLength" /></label>
+        <label>Durata massima della sessione in minuti<input class="form-control" name="minutes" type="number" min="15" max="240" required value="@settings.SessionMinutes" /></label>
+        <button class="btn" name="action" value="settings">Salva criteri</button>
+    </form>
+    <form method="post" action="/azioni/accessi" class="card card-body settings-page gap-3">
+        <AntiforgeryToken />
+        <h2>OpenID Connect</h2>
+        <p>Registra il percorso di ritorno <code>/signin-oidc</code> sul provider. Collega ogni account dopo aver verificato il suo identificativo.</p>
+        <label>Issuer HTTPS<input class="form-control" type="url" name="authority" required value="@settings.Authority" /></label>
+        <label>ID client<input class="form-control" name="client" required value="@settings.ClientId" /></label>
+        <label>Segreto client<input class="form-control" type="password" name="secret" autocomplete="new-password" required /></label>
+        <button class="btn" name="action" value="provider">Salva provider</button>
+        @if (settings.Authority != null)
+        {
+            <button class="btn btn-outline-danger" name="action" value="disconnect" formnovalidate>Disabilita provider</button>
+        }
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+    private AuthenticationSettings? settings;
+    protected override async Task OnInitializedAsync() => settings = await Store.AuthenticationAsync();
+}

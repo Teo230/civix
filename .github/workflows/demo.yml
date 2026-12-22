@@ -103,7 +103,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Un push concorrente può aver già riservato il numero. Non spostare mai un tag.
+          base=$(DOTNET_NOLOGO=1 dotnet msbuild src/Civix.Web/Civix.Web.csproj -getProperty:Version)
+          # Never move an existing tag, even on concurrent pushes.
           for attempt in {1..5}; do
             # Considera anche la prima release storica v0.1.0.
             tags=$(git ls-remote --tags --refs origin | sed 's|refs/tags/v\{0,1\}||' |
@@ -111,10 +112,7 @@ jobs:
             version=$(awk -v sha="$GITHUB_SHA" '$2 == sha {v=$1} END {print v}' <<< "$tags")
             if [[ -n "$version" ]]; then break; fi
             previous=$(tail -1 <<< "$tags" | cut -d' ' -f1)
-            version=0.2.0
-            if [[ -n "$previous" && "$previous" != 0.1.* ]]; then
-              version="${previous%.*}.$((10#${previous##*.} + 1))"
-            fi
+            version=$(bash .github/scripts/next-version.sh "$base" "$previous")
             if git push origin "HEAD:refs/tags/$version"; then break; fi
             if [[ "$attempt" == 5 ]]; then exit 1; fi
             sleep 2

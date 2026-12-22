@@ -57,7 +57,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
             if (role.Name == Role.Admin) throw new InvalidDataException();
             if (name is null)
             {
-                if (await db.Accounts.AnyAsync(a => a.RoleId == role.Id)) throw new InvalidDataException();
+                if (await db.Accounts.AnyAsync(a => a.RoleId == role.Id || a.AdditionalRoles.Any(r => r.Id == role.Id))) throw new InvalidDataException();
                 roles.Remove(role);
                 db.Roles.Remove(role);
             }
@@ -85,7 +85,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         var roles = await LoadRolesForUpdateAsync();
         var removed = roles.Where(r => !names.Contains(r.Name)).ToArray();
         var removedIds = removed.Select(r => r.Id).ToArray();
-        if (removed.Length > 0 && await db.Accounts.AnyAsync(a => removedIds.Contains(a.RoleId)))
+        if (removed.Length > 0 && await db.Accounts.AnyAsync(a => removedIds.Contains(a.RoleId) || a.AdditionalRoles.Any(r => removedIds.Contains(r.Id))))
             throw new InvalidDataException();
 
         db.Roles.RemoveRange(removed);

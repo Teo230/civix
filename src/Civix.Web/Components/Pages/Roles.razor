@@ -1,0 +1,66 @@
+@page "/ruoli"
+@attribute [Authorize(Policy = "admin")]
+@inject IAssociationQueries Queries
+
+<PageTitle>Ruoli e permessi · Civix</PageTitle>
+<div class="subheader">Associazione</div>
+<h1>Ruoli e permessi</h1>
+@if (Result == "ok") { <p role="status" class="alert alert-success">Ruoli salvati.</p> }
+@if (Result == "errore")
+{
+    <p role="alert" class="alert alert-danger">Operazione annullata. Verifica il nome, le assegnazioni e gli ambiti dei permessi.</p>
+}
+<section class="card card-body settings-page" id="ruoli">
+    <h2>Permessi sui recapiti</h2>
+    <p>Apri un ruolo per modificarlo. La lettura deve coprire almeno lo stesso ambito della modifica. L’esportazione include i dati completi nell’ambito di lettura dei soli ruoli che la consentono.</p>
+    @foreach (var role in roles)
+    {
+        <details class="border-top py-3">
+            <summary><strong class="text-break">@role.Name</strong></summary>
+            <form method="post" action="/azioni/accessi" class="d-flex flex-wrap gap-2 align-items-end my-2">
+                <AntiforgeryToken />
+                <input type="hidden" name="id" value="@role.Id" />
+                @foreach (var field in new[] { "read", "write" })
+                {
+                    var scope = role.Name == Role.Admin ? AccessScope.Association : field == "read" ? role.Read : role.Write;
+                    <label>@(field == "read" ? "Lettura" : "Modifica")
+                        <select class="form-select" name="@field">
+                            @foreach (var option in Enum.GetValues<AccessScope>().Where(s => role.Name != Role.Admin || s == AccessScope.Association))
+                            {
+                                <option value="@((int)option)" selected="@(scope == option)">@Labels[(int)option]</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <label class="pb-2"><input type="checkbox" name="export" value="yes" checked="@role.Export" /> Esportazione</label>
+                <button class="btn" name="action" value="policy">Salva permessi</button>
+            </form>
+            @if (role.Name != Role.Admin)
+            {
+                <form method="post" action="/azioni/ruoli" class="d-flex flex-wrap align-items-end gap-2 mt-3">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="roleId" value="@role.Id" />
+                    <label class="flex-fill">Nome del ruolo<input class="form-control" name="roleName" value="@role.Name" required maxlength="50" /></label>
+                    <button class="btn" name="action" value="save">Rinomina</button>
+                    <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate>Elimina</button>
+                </form>
+            }
+        </details>
+    }
+    @if (roles.Length < 24)
+    {
+        <form method="post" action="/azioni/ruoli" class="border-top pt-3 d-flex align-items-end flex-wrap gap-2">
+            <AntiforgeryToken />
+            <label class="flex-fill">Nuovo ruolo<input name="roleName" class="form-control" required maxlength="50" /></label>
+            <button class="btn btn-primary" name="action" value="save">Aggiungi ruolo</button>
+        </form>
+    }
+    <p class="form-hint mt-3">Il ruolo Amministratore è permanente. Puoi eliminare solo i ruoli senza assegnazioni.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+    private static readonly string[] Labels = ["Nessuno", "Personale", "Squadra", "Associazione"];
+    private RoleView[] roles = [];
+    protected override async Task OnInitializedAsync() => roles = await Queries.GetRolesAsync();
+}

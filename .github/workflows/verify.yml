@@ -11,6 +11,16 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: runner-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s
+          --health-timeout 5s --health-retries 20
     steps:
       - name: Checkout SHA-256 revision
         env:
@@ -21,7 +31,10 @@ jobs:
           gh auth setup-git
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+      - run: bash tests/release-version.sh
       - run: dotnet test Civix.slnx -c Release
+        env:
+          CIVIX_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports['5432'] }};Database=postgres;Username=postgres;Password=runner-only
       - run: dotnet format whitespace Civix.slnx --no-restore --verify-no-changes
   windows-service:
     runs-on: windows-2025

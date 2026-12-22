@@ -1,0 +1,58 @@
+@page "/rubrica"
+@attribute [Authorize]
+@inject IAccessStore Store
+
+<PageTitle>Rubrica · Civix</PageTitle>
+<div class="subheader">Area di lavoro</div>
+<h1>Rubrica</h1>
+@if (Saved) { <p class="alert alert-success" role="status">Recapito salvato.</p> }
+@if (export)
+{
+    <form method="post" action="/azioni/esporta" class="card card-body mb-3">
+        <AntiforgeryToken />
+        <h2>Esporta volontari</h2>
+        <p>Seleziona i campi da includere senza oscuramento.</p>
+        <div class="d-flex gap-3 flex-wrap align-items-center">
+            @foreach (var field in new[] { "nome", "squadra", "telefono", "email" })
+            {
+                <label><input type="checkbox" name="field" value="@field" /> @field</label>
+            }
+            <button class="btn">Esporta JSON</button>
+        </div>
+    </form>
+}
+<section class="card card-body">
+    <h2>Recapiti autorizzati</h2>
+    @if (contacts.Length == 0) { <p>Nessun recapito disponibile.</p> }
+    @foreach (var contact in contacts)
+    {
+        <div class="border-top py-3">
+            <strong>@contact.Name</strong> @contact.Team
+            @if (contact.Editable)
+            {
+                <form method="post" action="/azioni/telefono" class="d-flex flex-wrap gap-2 align-items-end">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="member" value="@contact.Id" />
+                    <label>Telefono<input type="tel" class="form-control" name="phone" maxlength="40" value="@contact.Phone" /></label>
+                    <button class="btn">Salva recapito</button>
+                </form>
+            }
+            else
+            {
+                <p>@(contact.Phone ?? "Telefono non inserito")</p>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "salvato")] public bool Saved { get; set; }
+    private Contact[] contacts = [];
+    private bool export;
+    protected override async Task OnInitializedAsync()
+    {
+        contacts = await Store.ContactsAsync(Http.User.Actor());
+        export = await Store.CanExportAsync(Http.User.Actor());
+    }
+}

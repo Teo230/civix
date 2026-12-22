@@ -8,14 +8,15 @@ internal sealed class AssociationQueries(IDbContextFactory<CivixDb> factory, Att
     public async Task<AssociationView?> GetIdentityAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Associations.Select(a => new AssociationView(a.Name, a.Heading, a.Color, a.LogoId, a.IconId))
+        return await db.Associations.Select(a => new AssociationView(a.Name, a.Heading, a.Color, a.LogoId, a.IconId, a.MinimumLength))
             .SingleOrDefaultAsync();
     }
 
     public async Task<RoleView[]> GetRolesAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Roles.OrderBy(r => r.Name).Select(r => new RoleView(r.Id, r.Name)).ToArrayAsync();
+        return await db.Roles.OrderBy(r => r.Name)
+            .Select(r => new RoleView(r.Id, r.Name, r.ReadScope, r.WriteScope, r.CanExport)).ToArrayAsync();
     }
 
     public async Task<PublicImage?> GetImageAsync(Guid id)

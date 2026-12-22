@@ -1,4 +1,5 @@
 using Civix.Application.Common.Interfaces;
+using Civix.Application.Features.Access;
 using Civix.Application.Features.Associations;
 using Civix.Application.Features.Diagnostics;
 using Civix.Domain.Entities;
@@ -19,6 +20,7 @@ public static class DependencyInjection
     {
         services.AddDbContextFactory<CivixDb>(o => o.UseNpgsql(connection, pg => pg.MigrationsAssembly(migrationsAssembly)));
         services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
+        services.AddScoped<IAccessStore, AccessStore>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAssociationStore, AssociationStore>();
         services.AddScoped<IAssociationQueries, AssociationQueries>();

@@ -22,16 +22,49 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AccountRole", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdditionalRolesId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("AccountId", "AdditionalRolesId");
+
+                    b.HasIndex("AdditionalRolesId");
+
+                    b.ToTable("AccountRole");
+                });
+
             modelBuilder.Entity("Civix.Domain.Entities.Account", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CodeHash")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Disabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalKey")
+                        .HasColumnType("text");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -40,12 +73,30 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("Stamp")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("VolunteerId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
 
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("ExternalKey")
+                        .IsUnique();
+
                     b.HasIndex("RoleId");
+
+                    b.HasIndex("VolunteerId")
+                        .IsUnique();
 
                     b.ToTable("Accounts");
                 });
@@ -54,6 +105,12 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Authority")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ClientId")
+                        .HasColumnType("text");
 
                     b.Property<string>("Color")
                         .IsRequired()
@@ -71,10 +128,23 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                     b.Property<Guid?>("LogoId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("MinimumLength")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ProtectedSecret")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SessionMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(240);
 
                     b.HasKey("Id");
 
@@ -120,10 +190,19 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CanExport")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("ReadScope")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("WriteScope")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -156,6 +235,43 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                     b.ToTable("Schedules");
                 });
 
+            modelBuilder.Entity("Civix.Domain.Entities.Volunteer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProtectedPhone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Team")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Volunteers");
+                });
+
+            modelBuilder.Entity("AccountRole", b =>
+                {
+                    b.HasOne("Civix.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Civix.Domain.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("AdditionalRolesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Civix.Domain.Entities.Account", b =>
                 {
                     b.HasOne("Civix.Domain.Entities.Role", "Role")
@@ -164,7 +280,13 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Civix.Domain.Entities.Volunteer", "Volunteer")
+                        .WithOne("Account")
+                        .HasForeignKey("Civix.Domain.Entities.Account", "VolunteerId");
+
                     b.Navigation("Role");
+
+                    b.Navigation("Volunteer");
                 });
 
             modelBuilder.Entity("Civix.Domain.Entities.Association", b =>
@@ -176,6 +298,11 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                     b.HasOne("Civix.Domain.Entities.Attachment", null)
                         .WithMany()
                         .HasForeignKey("LogoId");
+                });
+
+            modelBuilder.Entity("Civix.Domain.Entities.Volunteer", b =>
+                {
+                    b.Navigation("Account");
                 });
 #pragma warning restore 612, 618
         }

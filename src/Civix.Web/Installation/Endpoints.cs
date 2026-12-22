@@ -1,11 +1,10 @@
-using System.Security.Claims;
 using System.Text.Json;
 using Civix.Application.Common.Interfaces;
 using Civix.Application.Features.Associations;
 using Civix.Application.Features.Associations.Commands;
+using Civix.Web.Extensions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Civix.Web.Installation;
 
@@ -20,6 +19,7 @@ public static class Endpoints
                 return Results.BadRequest();
             return await next(context);
         });
+        forms.MapAccess();
         forms.MapPost("/configura", ConfigureAsync).RequireRateLimiting("access");
         forms.MapPost("/accedi", LoginAsync).RequireRateLimiting("access");
         forms.MapPost("/esci", async (HttpContext http) =>
@@ -55,11 +55,11 @@ public static class Endpoints
                     await command.SaveAsync(id, form["roleName"].ToString());
                 else
                     return Results.BadRequest();
-                return Results.Redirect("/associazione?esito=ruoli#ruoli");
+                return Results.Redirect("/ruoli?esito=ok");
             }
             catch (InvalidDataException)
             {
-                return Results.Redirect("/associazione?esito=ruoli-errore#ruoli");
+                return Results.Redirect("/ruoli?esito=errore");
             }
         }).RequireAuthorization("admin");
 
@@ -71,17 +71,17 @@ public static class Endpoints
                 if (form["confirm"] != "yes") throw new InvalidDataException();
                 var data = await UploadAsync(form, "backup", Snapshot.Limit) ?? throw new InvalidDataException();
                 await command.HandleAsync(data);
-                return Results.Redirect("/associazione?esito=ripristinato");
+                return Results.Redirect("/archivio?esito=ripristinato");
             }
             catch (InvalidDataException)
             {
-                return Results.Redirect("/associazione?esito=archivio");
+                return Results.Redirect("/archivio?esito=archivio");
             }
         }).RequireAuthorization("admin");
 
         app.MapGet("/configurazione.json", async (IAssociationStore store) =>
             Results.File(JsonSerializer.SerializeToUtf8Bytes(await store.ExportAsync()),
-                "application/json", "civix-0.2.0.json")).RequireAuthorization("admin");
+                "application/json", "civix-0.3.0.json")).RequireAuthorization("admin");
 
         app.MapGet("/immagini/{id:guid}", async (Guid id, IAssociationQueries queries) =>
         {
@@ -116,12 +116,8 @@ public static class Endpoints
         var account = await accounts.AuthenticateAsync(form["email"].ToString(), form["password"].ToString());
         if (account is null) return Results.Redirect("/?esito=accesso");
 
-        var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
-            new Claim(ClaimTypes.Name, account.Email),
-            new Claim(ClaimTypes.Role, account.RoleName)
-        ], CookieAuthenticationDefaults.AuthenticationScheme);
-        await http.SignInAsync(new ClaimsPrincipal(identity));
+        await http.SignInAsync(SecurityExtensions.Principal(account),
+            new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(account.Minutes) });
         return Results.Redirect("/");
     }
 

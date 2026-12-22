@@ -8,11 +8,15 @@ export CIVIX_PORT=${TEST_PORT:-18080}
 export TEST_URL=http://127.0.0.1:$CIVIX_PORT
 export TEST_ARCHIVE=$(mktemp)
 export CIVIX_VERSION=test-$(openssl rand -hex 6)
-compose() { docker compose --env-file /dev/null -p "civix-$CIVIX_VERSION-$project" -f compose.image.yaml "$@"; }
+compose() {
+  local files=(-f compose.image.yaml)
+  if [[ $project == bootstrap ]]; then files+=(-f tests/compose.bootstrap.yaml); fi
+  docker compose --env-file /dev/null -p "civix-$CIVIX_VERSION-$project" "${files[@]}" "$@"
+}
 cleanup() {
   result=$?
   if ((result)); then compose logs --tail 80; fi
-  for project in new restore; do compose down --volumes; done
+  for project in new restore bootstrap; do compose down --volumes; done
   rm -f "$TEST_ARCHIVE"
 }
 start() {
@@ -46,9 +50,23 @@ INSERT INTO "Accounts" ("Id", "Email", "PasswordHash", "RoleId")
 SELECT gen_random_uuid(), 'assigned@example.test', '', "Id" FROM "Roles" WHERE "Name" = 'Volontario';
 SQL
 TEST_ASSIGNED_ROLE=1 node tests/smoke.mjs restart
+node tests/access.mjs
+recovery=$(compose exec -T web dotnet Civix.Web.dll --recover-admin admin@example.test | tail -1)
+[[ ${#recovery} == 64 ]]
+TEST_RECOVERY="$recovery" node tests/access.mjs
 [[ $(compose exec -T db psql -U civix -Atc 'SELECT r."Name" FROM "Accounts" a JOIN "Roles" r ON a."RoleId" = r."Id" WHERE a."Email" = $$assigned@example.test$$') == Volontario ]]
 compose down
 project=restore
 start
 TEST_SETUP_CODE="$(read_code)" node tests/smoke.mjs restore
 [[ -z $(read_code) ]]
+compose down
+project=bootstrap
+for email in first@example.test second@example.test; do
+  export TEST_ADMIN_EMAIL=$email
+  start
+  [[ -z $(read_code) ]]
+  [[ $(compose exec -T db psql -U civix -Atc 'SELECT "Email" FROM "Accounts"') == first@example.test ]]
+  [[ $(compose exec -T db psql -U civix -Atc 'SELECT count(*) FROM "Roles"') == 6 ]]
+  compose down
+done
