@@ -18,7 +18,7 @@
     <ImportMap />
     <HeadOutlet />
 </head>
-<body data-enhance-nav="false" style="--brand: @(association?.Color ?? "#1557a0")">
+<body data-enhance-nav="false" style="@(association is { Color: not "#1557a0" } ? $"--action-color: color-mix(in srgb, {association.Color} 72%, #081942)" : null)">
     <div id="offline" role="alert" hidden>Connessione assente. Riconnettiti per usare Civix.</div>
     @if (loaded)
     {

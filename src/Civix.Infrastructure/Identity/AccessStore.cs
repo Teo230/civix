@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Civix.Application.Features.Access;
+using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
 using Civix.Infrastructure.Operations;
 using Civix.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ using Npgsql;
 namespace Civix.Infrastructure.Identity;
 
 internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IPasswordHasher<Account> hasher,
-    IDataProtectionProvider protection, ServiceLog log) : IAccessStore
+    IDataProtectionProvider protection, ServiceLog log, IRegistryStore registry) : IAccessStore
 {
     private readonly IDataProtector secrets = protection.CreateProtector("Civix.Oidc.v1");
     private readonly IDataProtector phones = protection.CreateProtector("Civix.Phone.v1");
@@ -47,12 +48,23 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
             v.Account is { } a ? a.AdditionalRoles.Select(r => r.Id).Prepend(a.RoleId).ToArray() : [])).ToArray();
     }
 
-    public async Task RegisterAsync(string name, string team)
+    public async Task LinkAdministratorAsync(Guid actor, Guid member)
     {
         await using var db = await factory.CreateDbContextAsync();
-        db.Volunteers.Add(new Volunteer { Name = name, Team = team });
-        await SaveAsync(db, "Scheda volontario creata");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT "Id" FROM "Accounts" WHERE "Id" = {actor} FOR UPDATE""");
+        var account = await ActorAsync(db, actor);
+        if (!Admin(account) || account.VolunteerId != null ||
+            !await db.Volunteers.AnyAsync(v => v.Id == member && v.Account == null))
+            throw new InvalidDataException();
+
+        account.VolunteerId = member;
+        await SaveAsync(db, "Amministratore associato alla propria scheda");
+        await transaction.CommitAsync();
     }
+
+    public Task RegisterAsync(Guid actor, string name, string team) =>
+        registry.SaveAsync(actor, new(Guid.Empty, Guid.Empty, new() { ["nome"] = name, ["squadra"] = team }));
 
     private static async Task AssignAsync(CivixDb db, Account account, Guid[] ids)
     {

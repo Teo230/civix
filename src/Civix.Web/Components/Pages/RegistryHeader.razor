@@ -1,0 +1,23 @@
+<PageTitle>@Title · Civix</PageTitle>
+@if (Links && !Index)
+{
+    <a class="back-link" href="/anagrafica">← Tutti i volontari</a>
+}
+<DeskHeading Title="@Title" Description="@Description" Avatar="@Avatar">
+    @ChildContent
+</DeskHeading>
+@if (Result == "ok") { <p role="status" class="alert alert-success">Modifiche salvate.</p> }
+@if (Result == "importato") { <p role="status" class="alert alert-success">Importazione completata.</p> }
+@if (Result == "errore")
+{
+    <p role="alert" class="alert alert-danger">Operazione annullata. Verifica i dati, i campi obbligatori e gli eventuali duplicati. Se la scheda è cambiata o l’anteprima è scaduta, riaprila e riprova.</p>
+}
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Avatar { get; set; }
+    [Parameter] public bool Links { get; set; } = true;
+    [Parameter] public bool Index { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
+}

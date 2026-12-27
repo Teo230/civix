@@ -1,0 +1,15 @@
+@page "/anagrafica"
+@attribute [Authorize]
+
+@if (Http.User.IsInRole(Role.Admin))
+{
+    <Registry />
+}
+else
+{
+    <Contacts />
+}
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+}

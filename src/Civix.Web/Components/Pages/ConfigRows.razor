@@ -1,0 +1,46 @@
+<div class="config-rows" data-rows>
+    <table class="config-table">
+        <caption>@Title</caption>
+        <thead>
+            <tr>
+                <th>@(Extra == null ? "Nome" : "Etichetta")</th>
+                @if (Extra != null) { <th>Valore</th> }
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var index = 0; index < Values.Length; index++)
+            {
+                @Row(Values[index], Extra?[index])
+            }
+        </tbody>
+    </table>
+    <template><table><tbody>@Row("", "")</tbody></table></template>
+    <button class="btn" type="button" data-add>@AddLabel</button>
+    @if (Ordered) { <small>La prima voce è lo stato iniziale.</small> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string AddLabel { get; set; } = "";
+    [Parameter] public string[] Values { get; set; } = [];
+    [Parameter] public string[]? Extra { get; set; }
+    [Parameter] public bool Ordered { get; set; }
+
+    private RenderFragment Row(string value, string? extra) => @<tr>
+        <td><input aria-label="@Title" class="form-control" name="@Name" value="@value" maxlength="60" required /></td>
+        @if (Extra != null)
+        {
+            <td><input aria-label="Valore" class="form-control" name="extraValue" value="@extra" maxlength="240" required /></td>
+        }
+        <td>
+            @if (Ordered)
+            {
+                <button class="btn" type="button" data-up aria-label="Sposta su">↑</button>
+                <button class="btn" type="button" data-down aria-label="Sposta giù">↓</button>
+            }
+            <button type="button" class="btn btn-outline-danger" data-remove aria-label="Rimuovi riga">Rimuovi</button>
+        </td>
+    </tr>;
+}

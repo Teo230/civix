@@ -1,0 +1,29 @@
+@page "/struttura"
+@attribute [Authorize(Policy = "admin")]
+@inject IRegistryStore Store
+
+<RegistryHeader Title="Associazione" Links="false" />
+@if (data != null)
+{
+    var details = data.Details;
+    <section class="card card-body mb-3">
+        <h2>Dati associativi</h2>
+        <p>Per denominazione, intestazione, colore e logo della tessera apri <a href="/associazione">Identità visiva</a>.</p>
+        <form method="post" action="/azioni/registro" class="registry-grid">
+            <AntiforgeryToken />
+            <label>Dati legali<input class="form-control" name="legal" value="@details.Legal" maxlength="400" /></label>
+            <label>Rappresentante legale<input class="form-control" name="representative" value="@details.Representative" maxlength="100" /></label>
+            <label>Recapiti<input class="form-control" name="contacts" value="@details.Contacts" maxlength="400" /></label>
+            <label>Iscrizioni e registri<input class="form-control" name="registrations" value="@details.Registrations" maxlength="400" /></label>
+            <ConfigRows Title="Campi personalizzati" Name="extraLabel" Values="@details.Extra.Keys.ToArray()" Extra="@details.Extra.Values.ToArray()" AddLabel="Aggiungi campo" />
+            <div><button class="btn btn-primary" name="action" value="organization">Salva dati associativi</button></div>
+        </form>
+    </section>
+}
+@code {
+    private Structure? data;
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Store.StructureAsync();
+    }
+}

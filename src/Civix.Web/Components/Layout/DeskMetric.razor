@@ -1,0 +1,15 @@
+<article class="card desk-metric">
+    @if (Icon != null) { <CivixIcon Name="@Icon" /> }
+    <div>
+        <strong>@Value</strong>
+        @if (Href != null) { <a href="@Href" class="stretched-link">@Label</a> }
+        else { <p>@Label</p> }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Href { get; set; }
+}

@@ -1,0 +1,17 @@
+@page "/sistema"
+@attribute [Authorize(Policy = "admin")]
+
+<PageTitle>Sistema · Civix</PageTitle>
+<DeskHeading Title="Sistema" Description="Configurazione e manutenzione di Civix." />
+<section class="card card-body">
+    <table class="records-table system-table">
+        <thead><tr><th>Configurazione</th><th>Funzioni</th></tr></thead>
+        <tbody>
+            <tr><td><a href="/associazione">Identità visiva</a></td><td>Nome, logo, colori e intestazione</td></tr>
+            <tr><td><a href="/ruoli">Ruoli e permessi</a></td><td>Ruoli e ambiti di accesso</td></tr>
+            <tr><td><a href="/autenticazione">Autenticazione</a></td><td>Password, sessioni e OpenID Connect</td></tr>
+            <tr><td><a href="/archivio">Archivio configurazione</a></td><td>Esportazione e ripristino</td></tr>
+            <tr><td><a href="/diagnostica">Diagnostica</a></td><td>Servizi e registri</td></tr>
+        </tbody>
+    </table>
+</section>

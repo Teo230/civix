@@ -20,6 +20,7 @@ public static class Endpoints
             return await next(context);
         });
         forms.MapAccess();
+        forms.MapRegistry();
         forms.MapPost("/configura", ConfigureAsync).RequireRateLimiting("access");
         forms.MapPost("/accedi", LoginAsync).RequireRateLimiting("access");
         forms.MapPost("/esci", async (HttpContext http) =>
@@ -81,7 +82,7 @@ public static class Endpoints
 
         app.MapGet("/configurazione.json", async (IAssociationStore store) =>
             Results.File(JsonSerializer.SerializeToUtf8Bytes(await store.ExportAsync()),
-                "application/json", "civix-0.3.0.json")).RequireAuthorization("admin");
+                "application/json", "civix-0.4.0.json")).RequireAuthorization("admin");
 
         app.MapGet("/immagini/{id:guid}", async (Guid id, IAssociationQueries queries) =>
         {
@@ -125,7 +126,7 @@ public static class Endpoints
         new(form["name"].ToString(), form["heading"].ToString(), form["color"].ToString(),
             await UploadAsync(form, "logo", Branding.ImageLimit), await UploadAsync(form, "icon", Branding.ImageLimit));
 
-    private static async Task<byte[]?> UploadAsync(IFormCollection form, string name, int limit)
+    internal static async Task<byte[]?> UploadAsync(IFormCollection form, string name, int limit)
     {
         if (form.Files.GetFile(name) is not { } file) return null;
         if (file.Length > limit) throw new InvalidDataException();

@@ -1,0 +1,121 @@
+@using System.Globalization
+@inject IRegistryStore Store
+@inject IAccessStore Access
+
+<DeskHeading Title="@Today" />
+<section class="desk-metrics overview-metrics" aria-label="Riepilogo operativo">
+    @if (Admin)
+    {
+        <DeskMetric Icon="group" Label="Volontari in elenco" Value="@people.Length.ToString()" Href="/anagrafica" />
+        <DeskMetric Icon="schedule" Label="Richieste in attesa" Value="@people.Count(p => p.Pending).ToString()" Href="/anagrafica" />
+    }
+    else
+    {
+        <DeskMetric Icon="group" Label="Volontari in elenco" Value="@contacts.Length.ToString()" Href="/anagrafica" />
+        <DeskMetric Icon="schedule" Label="Richieste in attesa" Value="@(personal?.Person.Pending == true ? "1" : "0")" Href="/profilo" />
+    }
+</section>
+<section class="quick-actions">
+    <h2>Azioni rapide</h2>
+    <div>
+        @if (Admin)
+        {
+            <a class="btn" href="/anagrafica/nuova">Nuova scheda<span aria-hidden="true">↗</span></a>
+            <a class="btn" href="/accessi">Invita un volontario<span aria-hidden="true">↗</span></a>
+            <a class="btn" href="/anagrafica/importa">Importa volontari<span aria-hidden="true">↗</span></a>
+            <a class="btn" href="/direttivo">Registra un mandato<span aria-hidden="true">↗</span></a>
+        }
+        else
+        {
+            <a class="btn" href="/profilo">Consulta il tuo profilo<span aria-hidden="true">↗</span></a>
+            <a class="btn" href="/azioni/personale.json" download>Scarica i tuoi dati<span aria-hidden="true">↓</span></a>
+        }
+    </div>
+</section>
+<div class="desk-panels">
+    <section class="card">
+        <h2>Richiedono attenzione</h2>
+        @if (Admin)
+        {
+            <ul>
+                @foreach (var person in attention)
+                {
+                    <li>
+                        <a href="/anagrafica/@person.Id">@person.Name</a>
+                        <p>@person.Number · @(person.Pending ? "Modifica della scheda personale" : "Controlla gli stati del volontario")</p>
+                        <span class="record-status warning">@(person.Pending ? "Da approvare" : "Da verificare")</span>
+                    </li>
+                }
+            </ul>
+            @if (attention.Length == 0) { <p>Nessuna scheda da esaminare.</p> }
+        }
+        else
+        {
+            <p>@(personal?.Person.Pending == true ? "La segreteria deve esaminare la tua richiesta." : "Nessuna richiesta in attesa.")</p>
+        }
+    </section>
+    <section class="card">
+        @if (Admin)
+        {
+            <div class="records-heading"><h2>Prossime scadenze</h2><a href="/direttivo">Mandati ↗</a></div>
+            @if (terms.Length == 0) { <p>Nessun mandato in scadenza.</p> }
+            <ul>
+                @foreach (var term in terms)
+                {
+                    <li>
+                        <time datetime="@term.End.ToString("yyyy-MM-dd")">@term.End.ToString("dd MMM yyyy", Italian)</time>
+                        <a href="/direttivo">@term.Title</a>
+                        <p>@term.Person</p>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <div class="records-heading"><h2>Volontari</h2><a href="/anagrafica">Tutti ↗</a></div>
+            @if (contacts.Length == 0) { <p>Nessun recapito disponibile.</p> }
+            <ul>
+                @foreach (var contact in contacts.Take(3))
+                {
+                    <li><a href="/anagrafica">@contact.Name</a><p>@contact.Team</p></li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    private bool Admin => Http.User.IsInRole(Role.Admin);
+    private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
+    private readonly DateTime today = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Europe/Rome");
+    private string Today
+    {
+        get
+        {
+            var date = today.ToString("dddd d MMMM yyyy", Italian);
+            return char.ToUpper(date[0], Italian) + date[1..];
+        }
+    }
+
+    private Entry[] people = [], attention = [];
+    private Term[] terms = [];
+    private Contact[] contacts = [];
+    private RecordView? personal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Admin)
+        {
+            people = await Store.EntriesAsync();
+            attention = people.Where(p => p.Pending || p.Status == "Da verificare" || p.Membership == "Da verificare").ToArray();
+            terms = (await Store.StructureAsync()).Terms.Where(t => t.End >= DateOnly.FromDateTime(today))
+                .OrderBy(t => t.End).Take(3).ToArray();
+        }
+        else
+        {
+            contacts = await Access.ContactsAsync(Http.User.Actor());
+            personal = await Store.PersonalAsync(Http.User.Actor());
+        }
+    }
+}

@@ -33,18 +33,21 @@ try {
     } else {
         await login(admin, 'admin@example.test', 'Test-only-020!');
         await admin.goto('/accessi');
-        const details = name => admin.locator('details').filter({ has: admin.locator('summary', { hasText: name }) });
+        const managementRow = name => admin.locator('.management-table > tbody > tr').filter({ has: admin.getByText(name, { exact: true }) });
         for (const [name, team] of [['Ada', 'Nord'], ['Bruno', 'Nord'], ['Carla', 'Sud']]) {
             await admin.locator('[name=name]').fill(name);
             await admin.locator('[name=team]').fill(team);
             await admin.getByText('Crea scheda').click();
-            await details(name).waitFor();
+            await managementRow(name).waitFor();
         }
-        const navigate = path => admin.locator('#sidebar a[href="' + path + '"]').click();
+        const navigate = async path => {
+            const link = admin.locator('#sidebar a[href="' + path + '"]');
+            await link.click();
+        };
         await navigate('/ruoli');
         const policy = async (name, read, write, canExport = false) => {
-            const row = details(name);
-            await row.locator('summary').click();
+            const row = managementRow(name);
+            await row.locator('[data-dialog]').click();
             await row.locator('[name=read]').selectOption(read);
             await row.locator('[name=write]').selectOption(write);
             await row.getByLabel('Esportazione').setChecked(canExport);
@@ -54,17 +57,17 @@ try {
         await policy('Volontario', '1', '1');
         await policy('Caposquadra', '2', '0');
         await navigate('/accessi');
-        const ada = details('Ada');
+        const ada = managementRow('Ada');
         const id = row => row.locator('[name=id]').inputValue();
         const own = await id(ada);
-        const peer = await id(details('Bruno'));
-        const other = await id(details('Carla'));
+        const peer = await id(managementRow('Bruno'));
+        const other = await id(managementRow('Carla'));
         assert.equal((await post(admin, 'telefono', { member: peer, phone: '0000008765' })).status(), 302);
         const invalidSettings = await post(admin, 'accessi', { action: 'settings', minimum: 8, minutes: 500 });
         assert.equal(invalidSettings.headers().location, '/autenticazione?esito=errore');
         const settings = await post(admin, 'accessi', { action: 'settings', minimum: 14, minutes: 60 });
         assert.equal(settings.headers().location, '/autenticazione?esito=ok');
-        await ada.locator('summary').click();
+        await ada.locator('[data-dialog]').click();
         await ada.locator('[name=email]').fill(email);
         for (const role of ['Volontario', 'Caposquadra']) await ada.getByLabel(role).check();
         await ada.getByText('Genera invito').click();
@@ -78,22 +81,40 @@ try {
         await user.getByText('Ada', { exact: true }).waitFor();
         assert.equal(await user.getByText('Bruno').count(), 0);
         assert.equal(await user.locator('#sidebar [href="/ruoli"]').count(), 0);
-        for (const path of ['/ruoli', '/autenticazione', '/archivio', '/accessi', '/associazione']) {
+        for (const path of ['/ruoli', '/autenticazione', '/archivio', '/accessi', '/associazione', '/anagrafica/nuova', '/anagrafica/campi', '/anagrafica/' + own, '/struttura', '/sistema', '/sedi', '/direttivo', '/azioni/tessera/' + own]) {
             assert([302, 401, 403].includes((await user.request.get(path, { maxRedirects: 0 })).status()));
         }
         await user.locator('[name=displayName]').fill('Ada N.');
-        await user.locator('[name=phone]').fill('0000001234');
         await user.getByText('Salva profilo').click();
         await user.getByText('Profilo aggiornato.').waitFor();
-        assert.equal(await user.locator('[name=phone]').inputValue(), '0000001234');
-        await user.locator('#sidebar [href="/rubrica"]').click();
+        const personalPhone = user.locator('[name="v.telefono"]');
+        const requestPhone = async () => {
+            await personalPhone.fill('0000001234');
+            await user.getByText('Richiedi modifica', { exact: true }).click();
+            await user.getByText('Richiesta inviata alla segreteria.').waitFor();
+            assert.equal(await personalPhone.inputValue(), '');
+            await admin.goto('/anagrafica/' + own);
+            await admin.getByText('Richiesta da esaminare').waitFor();
+        };
+        await requestPhone();
+        assert([302, 401, 403].includes((await post(user, 'registro', { action: 'approve', id: own })).status()));
+        await admin.getByText('Respingi').click();
+        await admin.getByText(/UTC · Rifiuto/).waitFor();
+        await user.reload();
+        assert.equal(await personalPhone.inputValue(), '');
+        await requestPhone();
+        await admin.getByText('Approva', { exact: true }).click();
+        await admin.getByText(/UTC · Approvazione/).waitFor();
+        await user.reload();
+        assert.equal(await personalPhone.inputValue(), '0000001234');
+        await user.locator('#sidebar [href="/anagrafica"]').click();
         await user.getByText('Bruno').waitFor();
         assert.equal(await user.getByText('Carla').count(), 0);
         await user.getByText('••••765').waitFor();
         assert(!(await user.content()).includes('0000008765'));
         const phone = '0000001234';
         assert.equal((await post(user, 'telefono', { member: peer, phone })).status(), 403);
-        assert.equal((await post(user, 'telefono', { member: own, phone })).status(), 302);
+        assert.equal((await post(user, 'profilo', { displayName: 'Ada', phone })).status(), 403);
         assert.equal((await post(user, 'telefono', { member: other, phone })).status(), 403);
         assert.equal((await post(user, 'esporta', { field: 'email' })).status(), 403);
         assert([302, 401, 403].includes((await post(user, 'accessi', { action: 'register', name: 'X' })).status()));
@@ -108,10 +129,13 @@ try {
         await policy('Volontario', '1', '1', true);
         const ownExport = await post(user, 'esporta', { field: 'nome' });
         assert.deepEqual(await ownExport.json(), [{ nome: 'Ada' }]);
+        assert.equal((await post(user, 'tabella', { field: 'iscrizione', format: 'xlsx' })).status(), 403);
+        const csv = await post(user, 'tabella', { field: 'nome', format: 'csv' });
+        assert.equal((await csv.text()).trim(), '"Nome"\r\n"Ada"');
         await policy('Volontario', '1', '1');
         assert.equal((await post(user, 'esporta', { field: 'nome' })).status(), 403);
-        const role = details('Amministratore');
-        await role.locator('summary').click();
+        const role = managementRow('Amministratore');
+        await role.locator('[data-dialog]').click();
         await role.getByLabel('Esportazione').check();
         await role.getByText('Salva permessi').click();
         const rows = await (await post(admin, 'esporta', { field: 'nome' })).json();
@@ -120,15 +144,15 @@ try {
         assert.equal((await post(admin, 'esporta', { field: 'PasswordHash' })).status(), 400);
         assert.equal((await post(admin, 'esporta', {})).status(), 400);
         // Volontario is the second role in the invitation. It must survive edits and restore.
-        const secondaryId = await details('Volontario').locator('[name=roleId]').inputValue();
+        const secondaryId = await managementRow('Volontario').locator('[name=roleId]').inputValue();
         assert.equal((await post(admin, 'ruoli', { action: 'delete', roleId: secondaryId })).headers().location,
             '/ruoli?esito=errore');
         await policy('Volontario', '1', '0');
         await user.locator('.profile-button').click();
-        assert.equal(await user.locator('[name=phone]').count(), 0);
+        assert.equal(await personalPhone.count(), 0);
         assert.equal((await post(user, 'profilo', { displayName: 'X', phone: '123' })).status(), 403);
         await navigate('/accessi');
-        await ada.locator('summary').click();
+        await ada.locator('[data-dialog]').click();
         await ada.getByText('Nuovo codice password').click();
         const revoked = async () => assert([302, 401, 403].includes(
             (await user.request.get('/profilo', { maxRedirects: 0 })).status()));
@@ -137,7 +161,7 @@ try {
         await user.getByText('Email o password errata.').waitFor();
         const firstReset = await admin.locator('code').innerText();
         await admin.goto('/accessi');
-        await ada.locator('summary').click();
+        await ada.locator('[data-dialog]').click();
         await ada.getByText('Nuovo codice password').click();
         await user.goto('/attiva');
         assert.equal((await post(user, 'attiva', { code: firstReset, password })).headers().location, '/attiva?errore=true');
@@ -145,7 +169,7 @@ try {
         await login(user, email, password + '2');
         assert.equal((await user.request.get('/profilo', { maxRedirects: 0 })).status(), 200);
         await admin.goto('/accessi');
-        await ada.locator('summary').click();
+        await ada.locator('[data-dialog]').click();
         const provider = await post(admin, 'accessi', {
             action: 'provider', authority: 'https://issuer.example.test', client: 'demo', secret: 'test-secret-030'
         });
@@ -157,7 +181,90 @@ try {
         await revoked();
         await login(user, email, password + '2');
         await user.getByText('Email o password errata.').waitFor();
-        console.log('access OK');
+        await admin.goto('/anagrafica/importa');
+        await admin.locator('input[type=file]').setInputFiles({
+            name: 'prova.csv', mimeType: 'text/csv',
+            buffer: Buffer.from('Persona;Squadra\nDario;Centro\nDARIO;Sud\nAda;Nord\n;Est')
+        });
+        await admin.getByText('Associa colonne').click();
+        await admin.locator('[name=column]').first().selectOption('nome');
+        await admin.getByText('Mostra anteprima').click();
+        await admin.getByText('Anteprima · 1 su 4 importabili').waitFor();
+        assert.equal(await admin.getByText(/Possibile duplicato/).count(), 2);
+        await admin.locator('[name=confirm]').check();
+        await admin.getByText('Importa 1 schede').click();
+        await admin.getByText('Importazione completata.').waitFor();
+        await admin.getByRole('searchbox').fill('dario');
+        const rowsShown = admin.locator('.records-table tbody tr:visible');
+        assert.equal(await rowsShown.count(), 1);
+        await admin.getByRole('combobox', { name: 'Stato operativo' }).selectOption('Non operativo');
+        assert.equal(await rowsShown.count(), 0);
+        await admin.getByText('Azzera filtri').click();
+        assert.equal(await rowsShown.count(), 4);
+        await admin.getByText('Dario', { exact: true }).click();
+        const number = admin.locator('[name="v.matricola"]');
+        const original = await number.inputValue();
+        assert.match(original, /^V-\d{5}$/);
+        await admin.getByText('Modifica anagrafica', { exact: true }).click();
+        await admin.locator('[name="v.operativo"]').selectOption('Non operativo');
+        await admin.getByText('Salva scheda').click();
+        await admin.getByText(/UTC · Modifica · Socio · Non operativo/).waitFor();
+        assert.equal(await number.inputValue(), original);
+        const card = await admin.request.get(await admin.getByText('Scarica tessera PDF').getAttribute('href'));
+        assert.equal((await card.body()).subarray(0, 5).toString(), '%PDF-');
+        await navigate('/direttivo');
+        await admin.locator('select[name=id]').selectOption(own);
+        await admin.locator('[name=title]').fill('Presidente');
+        await admin.locator('[name=start]').fill('2020-01-01');
+        await admin.locator('[name=end]').fill('2021-01-01');
+        await admin.locator('[name=document]').setInputFiles({
+            name: 'prova.pdf', mimeType: 'application/pdf', buffer: await card.body()
+        });
+        await admin.getByText('Registra mandato').click();
+        await admin.getByText(/Scaduto/).waitFor();
+        const document = await admin.getByText('Scarica documento').getAttribute('href');
+        assert.deepEqual(await (await admin.request.get(document)).body(), await card.body());
+        const excel = await post(admin, 'tabella', { field: 'nome', format: 'xlsx' });
+        assert.equal(excel.status(), 200);
+        await admin.goto('/anagrafica/importa');
+        await admin.locator('input[type=file]').setInputFiles({
+            name: 'prova.xlsx', mimeType: excel.headers()['content-type'], buffer: await excel.body()
+        });
+        await admin.getByText('Associa colonne').click();
+        await admin.getByText('Mostra anteprima').click();
+        await admin.getByText('Anteprima · 0 su 4 importabili').waitFor();
+        await admin.goto('/anagrafica/campi');
+        await admin.locator('[name=section]').fill('Organizzazione');
+        await admin.locator('[name=label]').fill('Zone');
+        await admin.locator('select[name=kind]').selectOption('5');
+        for (const option of ['Est', 'Ovest']) {
+            await admin.getByText('Aggiungi opzione').click();
+            await admin.locator('[name=options]').last().fill(option);
+        }
+        await admin.getByText('Aggiungi campo').click();
+        await admin.getByText('Zone', { exact: true }).waitFor();
+        await admin.goto('/anagrafica/nuova');
+        await admin.locator('[name="v.nome"]').fill('Èlia D’Este');
+        await admin.locator('[name="v.matricola"]').fill('PC-55');
+        await admin.getByLabel('Zone').selectOption(['Est', 'Ovest']);
+        await admin.getByText('Salva scheda').click();
+        await admin.getByText('Èlia D’Este', { exact: true }).click();
+        assert.equal(await number.inputValue(), 'PC-55');
+        assert.equal(await admin.locator('select[multiple] option:checked').count(), 2);
+        assert.equal((await admin.request.get(await admin.getByText('Scarica tessera PDF').getAttribute('href'))).status(), 200);
+        await admin.goto('/accessi');
+        await admin.locator('.link-account select').selectOption(peer);
+        await admin.getByText('Associa al mio account').click();
+        await admin.getByText('Modifiche salvate.').waitFor();
+        assert.equal(await admin.locator('.link-account').count(), 0);
+        await admin.goto('/profilo');
+        await admin.getByText('Bruno', { exact: true }).waitFor();
+        await admin.setViewportSize({ width: 375, height: 812 });
+        for (const path of ['/ruoli', '/accessi', '/struttura', '/sedi', '/direttivo', '/sistema', '/anagrafica', '/anagrafica/nuova', '/anagrafica/campi', '/anagrafica/importa']) {
+            assert.equal((await admin.goto(path)).status(), 200);
+            assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
+        }
+        console.log('access and registry OK');
     }
 } finally {
     await browser.close();

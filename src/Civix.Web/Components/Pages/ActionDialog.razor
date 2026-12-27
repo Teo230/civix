@@ -1,0 +1,16 @@
+<button type="button" class="btn @ButtonClass" aria-haspopup="dialog" aria-controls="@id" data-dialog>@Label</button>
+<dialog id="@id" class="action-dialog" aria-labelledby="@($"{id}-title")">
+    <header>
+        <h2 id="@($"{id}-title")">@(Title ?? Label)</h2>
+        <button type="button" class="btn" data-close>Chiudi</button>
+    </header>
+    <div class="dialog-body">@ChildContent</div>
+</dialog>
+
+@code {
+    private readonly string id = $"dialog-{Guid.NewGuid():N}";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? ButtonClass { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

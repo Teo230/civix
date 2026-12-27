@@ -1,0 +1,51 @@
+@page "/sedi"
+@attribute [Authorize(Policy = "admin")]
+@inject IRegistryStore Store
+
+<RegistryHeader Title="Sedi" Links="false" />
+@if (data != null)
+{
+    <section class="card card-body mb-3">
+        <h2>Sedi e depositi</h2>
+        @SiteEditor(null)
+        <div class="table-responsive mt-3">
+            <table class="records-table management-table">
+                <thead><tr><th>Sede</th><th>Tipo</th><th>Indirizzo</th><th>Recapiti</th><th>Depositi</th><th>Azioni</th></tr></thead>
+                <tbody>
+                    @foreach (var site in data.Sites)
+                    {
+                        <tr>
+                            <td><strong>@site.Name</strong></td>
+                            <td>@site.Kind</td>
+                            <td>@site.Address</td>
+                            <td>@site.Contacts</td>
+                            <td>@string.Join(" · ", site.Depots)</td>
+                            <td>@SiteEditor(site)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+@code {
+    private RenderFragment SiteEditor(Site? site) => @<ActionDialog Label="@(site == null ? "Aggiungi sede" : "Modifica")"
+        ButtonClass="@(site == null ? "btn-primary" : null)" Title="@(site == null ? "Nuova sede" : $"Modifica sede · {site.Name}")">
+        <form method="post" action="/azioni/registro" class="registry-grid mt-3">
+            <AntiforgeryToken />
+            <input type="hidden" name="id" value="@(site?.Id ?? Guid.Empty)" />
+            <label>Nome sede<input class="form-control" name="name" value="@site?.Name" required maxlength="100" /></label>
+            <label>Tipo di sede<input class="form-control" name="kind" value="@site?.Kind" required maxlength="60" placeholder="Operativa" /></label>
+            <label>Indirizzo<input class="form-control" name="address" value="@site?.Address" required maxlength="240" /></label>
+            <label>Recapiti della sede<input class="form-control" name="contacts" value="@site?.Contacts" maxlength="240" /></label>
+            <ConfigRows Title="Depositi" Name="depots" Values="@(site?.Depots ?? [])" AddLabel="Aggiungi deposito" />
+            <div><button class="btn btn-primary" name="action" value="site">Salva sede</button></div>
+        </form>
+    </ActionDialog>;
+
+    private Structure? data;
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Store.StructureAsync();
+    }
+}

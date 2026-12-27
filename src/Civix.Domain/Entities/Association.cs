@@ -4,6 +4,8 @@ namespace Civix.Domain.Entities;
 
 public sealed class Association
 {
+    public string? RegistryConfiguration { get; set; }
+    public string? OrganizationDetails { get; set; }
     public int MinimumLength { get; set; } = 12;
     public int SessionMinutes { get; set; } = 240;
     public string? Authority { get; set; }

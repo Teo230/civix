@@ -2,11 +2,10 @@
 @attribute [Authorize(Policy = "admin")]
 
 <PageTitle>Archivio configurazione · Civix</PageTitle>
-<div class="subheader">Sistema</div>
-<h1>Archivio configurazione</h1>
+<DeskHeading Title="Archivio configurazione" Description="Trasferisci le impostazioni dell’associazione tramite un archivio JSON." />
 <section class="card card-body settings-page">
     <h2>Esporta</h2>
-    <p>L’archivio contiene identità, immagini, nomi dei ruoli e pianificazione. Sono esclusi permessi, criteri di accesso, account, schede e credenziali.</p>
+    <p>L’archivio contiene identità, immagini, nomi dei ruoli e pianificazione. Sono esclusi permessi, criteri di accesso, account, schede, sedi, mandati, impostazioni dell’anagrafica e credenziali.</p>
     <a class="btn" href="/configurazione.json" download>Esporta configurazione</a>
     <hr />
     <h2>Ripristina</h2>

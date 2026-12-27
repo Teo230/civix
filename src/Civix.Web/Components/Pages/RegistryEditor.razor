@@ -1,0 +1,28 @@
+@{
+    var p = Record?.Person;
+}
+<form method="post" action="/azioni/registro" class="card-body">
+    <AntiforgeryToken />
+    <input type="hidden" name="id" value="@(p?.Id ?? Guid.Empty)" />
+    <input type="hidden" name="revision" value="@(Record?.Revision ?? Guid.Empty)" />
+    <h2>Dati del volontario</h2>
+    <p>Il nome e i campi con * sono obbligatori. La squadra determina l’accesso ai recapiti.</p>
+    <fieldset>
+        <RegistryInputs Name="@(p?.Name ?? "")" Values="@(Record?.Values ?? [])" Fields="Settings.Fields">
+            <label>Squadra<input class="form-control" name="v.squadra" maxlength="60" value="@p?.Team" /></label>
+            <label>Matricola<input class="form-control" name="v.matricola" value="@p?.Number" maxlength="40" readonly="@(p != null)" placeholder="Automatica se vuota" /></label>
+            <label>Stato associativo<select class="form-select" name="v.associativo">
+                @foreach (var option in Settings.Memberships) { <option selected="@(p?.Membership == option)">@option</option> }
+            </select></label>
+            <label>Stato operativo<select class="form-select" name="v.operativo">
+                @foreach (var option in Settings.Statuses) { <option selected="@(p?.Status == option)">@option</option> }
+            </select></label>
+        </RegistryInputs>
+        <button class="btn btn-primary mt-3" name="action" value="save">Salva scheda</button>
+    </fieldset>
+</form>
+
+@code {
+    [Parameter] public RecordView? Record { get; set; }
+    [Parameter, EditorRequired] public RegistrySettings Settings { get; set; } = default!;
+}

@@ -5,8 +5,8 @@ namespace Civix.Application.Features.Access;
 
 public sealed class ManageAccess(IAccessStore store)
 {
-    public Task RegisterAsync(string name, string team) =>
-        store.RegisterAsync(Text(name, 100), Text(team, 60, true));
+    public Task RegisterAsync(Guid actor, string name, string team) =>
+        store.RegisterAsync(actor, Text(name, 100), Text(team, 60, true));
 
     public Task<string> InviteAsync(Guid member, string email, Guid[] roles)
     {

@@ -1,0 +1,75 @@
+@inject IRegistryStore Store
+@inject IAccessStore Access
+
+<RegistryHeader Title="Volontari" Index="true" Description="Anagrafica, stati e richieste di modifica dei volontari.">
+    <a class="btn btn-primary" href="/anagrafica/nuova"><span aria-hidden="true">+</span> Nuova scheda</a>
+</RegistryHeader>
+<section class="desk-metrics" aria-label="Riepilogo volontari">
+    <DeskMetric Label="Volontari in elenco" Value="@people.Length.ToString()" />
+    @if (statuses.Contains("Operativo") && statuses.Contains("Non operativo"))
+    {
+        <DeskMetric Label="Operativi" Value="@people.Count(p => p.Status == "Operativo").ToString()" />
+        <DeskMetric Label="Non operativi" Value="@people.Count(p => p.Status == "Non operativo").ToString()" />
+    }
+    else
+    {
+        <DeskMetric Label="Stati operativi" Value="@statuses.Length.ToString()" />
+        <DeskMetric Label="Richieste in attesa" Value="@people.Count(p => p.Pending).ToString()" />
+    }
+</section>
+<section class="card records-panel" data-directory>
+    <div class="records-heading">
+        <h2>Elenco volontari</h2>
+        <span aria-live="polite"><span data-count>@people.Length</span> di @people.Length schede</span>
+    </div>
+    <div class="records-toolbar">
+        <label>Cerca volontari<input type="search" class="form-control" placeholder="Cerca per nome, matricola o squadra…" /></label>
+        <label>Stato operativo
+            <select class="form-select">
+                <option value="">Tutti gli stati</option>
+                @foreach (var status in statuses) { <option>@status</option> }
+            </select>
+        </label>
+        <button type="button" class="btn" hidden>Azzera filtri</button>
+    </div>
+    <div class="records-scroll">
+        <table class="records-table">
+            <thead>
+                <tr><th>Nome e cognome</th><th>Matricola</th><th>Squadra</th><th>Telefono</th><th>Stato associativo</th><th>Stato operativo</th><th><span class="visually-hidden">Azioni</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var person in people)
+                {
+                    <tr data-status="@person.Status">
+                        <td>
+                            <a class="person-name" href="/anagrafica/@person.Id">@person.Name</a>
+                            @if (person.Pending) { <span class="record-status warning">Da esaminare</span> }
+                        </td>
+                        <td>@person.Number</td>
+                        <td>@person.Team</td>
+                        <td>@phones.GetValueOrDefault(person.Id)</td>
+                        <td>@person.Membership</td>
+                        <td><span class="record-status @(person.Status == "Operativo" ? "positive" : person.Status == "Non operativo" ? "warning" : "")">@person.Status</span></td>
+                        <td><a href="/anagrafica/@person.Id" aria-label="Apri scheda @person.Name">Scheda ↗</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p data-empty hidden="@(people.Length > 0)">Nessun volontario in elenco.</p>
+    </div>
+</section>
+<RegistryExports Columns="columns" />
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    private Dictionary<Guid, string?> phones = [];
+    private Entry[] people = [];
+    private string[] statuses = [];
+    private Dictionary<string, string> columns = [];
+    protected override async Task OnInitializedAsync()
+    {
+        phones = (await Access.ContactsAsync(Http.User.Actor())).ToDictionary(c => c.Id, c => c.Phone);
+        people = await Store.EntriesAsync();
+        statuses = (await Store.SettingsAsync()).Statuses;
+        columns = await Store.ExportColumnsAsync(Http.User.Actor());
+    }
+}

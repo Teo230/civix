@@ -1,0 +1,17 @@
+<form method="post" action="/azioni/tabella" class="card-body">
+    <AntiforgeryToken />
+    <p>Seleziona le colonne per le schede nel tuo ambito di esportazione.</p>
+    <div class="registry-grid mb-3">
+        @foreach (var column in Columns)
+        {
+            <label><input type="checkbox" name="field" value="@column.Key" checked="@(column.Key == "nome")" /> @column.Value</label>
+        }
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn" name="format" value="csv">Scarica CSV</button>
+        <button class="btn" name="format" value="xlsx">Scarica Excel</button>
+    </div>
+</form>
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Columns { get; set; } = default!;
+}

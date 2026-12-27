@@ -1,69 +1,81 @@
 @inherits LayoutComponentBase
 
-<div class="shell @(SignedIn ? "private" : "public")">
-    <header class="mast">
-        @if (SignedIn)
-        {
-            <button type="button" class="btn btn-icon toggle" id="toggle" aria-controls="sidebar"
-                    aria-expanded="true" aria-label="Mostra o nascondi menu"><CivixIcon Name="menu" /></button>
-        }
-        <a class="identity" href="/">
-            <img src="@(Brand?.LogoId is Guid logo ? $"/immagini/{logo}" : "/civix-192.png")" alt="" />
-            <span>@(Brand?.Name ?? "Civix")
-                @if (Brand?.Heading is { Length: > 0 }) { <small>@Brand.Heading</small> }
-            </span>
-        </a>
-        <label class="theme-picker" title="Tema">
-            <CivixIcon Name="contrast" />
-            <select id="theme" class="form-select w-auto" aria-label="Tema">
-                <option value="auto">Automatico</option>
-                <option value="light">Chiaro</option>
-                <option value="dark">Scuro</option>
-            </select>
-        </label>
-        @if (SignedIn)
-        {
-            <NavLink class="btn profile-button" href="/profilo" aria-label="Il mio profilo" title="Il mio profilo">
-                <CivixIcon Name="account_circle" />
-                <span class="text-truncate">@(string.IsNullOrEmpty(DisplayName) ? "Il mio profilo" : DisplayName)</span>
-            </NavLink>
-            <form method="post" action="/azioni/esci">
-                <AntiforgeryToken />
-                <button class="btn btn-icon" title="Esci" aria-label="Esci"><CivixIcon Name="logout" /></button>
-            </form>
-        }
-    </header>
-    @if (SignedIn)
-    {
-        <nav id="sidebar" aria-label="Menu principale">
-            <div class="subheader">Area di lavoro</div>
-            @Workspace
-            @if (Admin)
-            {
-                <AdminLinks />
-            }
-        </nav>
-        <nav class="mobile-nav" aria-label="Navigazione mobile">
-            @Workspace
-            @if (Admin)
-            {
-                <button type="button" popovertarget="admin-menu"><CivixIcon Name="menu" />Menu</button>
-                <div popover="auto" id="admin-menu">
-                    <AdminLinks />
+<a class="skip-link" href="#content">Vai al contenuto</a>
+@if (SignedIn)
+{
+    <div class="desk">
+        <aside class="desk-sidebar" aria-label="Area di lavoro">
+            <div class="menu-heading">
+                <a class="identity" href="/">
+                    <img src="@Logo" width="44" height="44" alt="" />
+                    <span>@Brand?.Name
+                        @if (!string.IsNullOrEmpty(Brand?.Heading)) { <small>@Brand.Heading</small> }
+                    </span>
+                </a>
+                <button id="toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Apri o chiudi menu principale">
+                    <CivixIcon Name="menu" />
+                </button>
+            </div>
+            <div id="sidebar">
+                <nav aria-label="Menu principale">
+                    <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Panoramica</NavLink>
+                    <NavLink href="/anagrafica"><CivixIcon Name="group" />Volontari</NavLink>
+                    @if (Http.User.IsInRole(Role.Admin))
+                    {
+                        <AdminLinks />
+                    }
+                </nav>
+                <div class="sidebar-bottom">
+                    @Theme
+                    <NavLink class="profile-button" href="/profilo" aria-label="Il mio profilo" title="Il mio profilo">
+                        <DeskAvatar Name="@AccountName" />
+                        <span class="account-details">
+                            <strong class="text-truncate">@AccountName</strong>
+                            <span>@Http.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                        </span>
+                    </NavLink>
+                    <form method="post" action="/azioni/esci">
+                        <AntiforgeryToken />
+                        <button class="logout">Esci dall’account</button>
+                    </form>
                 </div>
-            }
-        </nav>
-    }
-    <main id="content">@Body</main>
-    <footer>
-        <nav class="d-flex flex-wrap gap-3" aria-label="Licenza e sorgenti">
-            <span>Civix 0.3.0</span>
-            <a href="sorgenti">Codice sorgente</a>
-            <a href="licenza">AGPL-3.0-only</a>
-            <a href="attribuzioni">Licenze di terzi</a>
-        </nav>
-    </footer>
-</div>
+            </div>
+        </aside>
+        <main id="content" class="desk-content" tabindex="-1">
+            @Body
+            @Credits
+        </main>
+    </div>
+}
+else
+{
+    <main id="content" class="login-layout" tabindex="-1">
+        <section class="brand-panel">
+            <div class="login-brand">
+                <img src="@Logo" width="64" height="64" alt="" />
+                @(Brand?.Name ?? "Protezione civile")
+            </div>
+            <div class="brand-message">
+                <h1>@(Brand == null ? "Configura Civix" : "Civix")</h1>
+                @if (Brand == null)
+                {
+                    <ol id="steps">
+                        <li aria-current="step">Installazione</li>
+                        <li>Amministratore</li>
+                        <li>Associazione</li>
+                        <li>Personalizzazione</li>
+                    </ol>
+                }
+                else if (!string.IsNullOrEmpty(Brand.Heading)) { <p>@Brand.Heading</p> }
+            </div>
+        </section>
+        <section class="login-panel">
+            @Theme
+            <div class="login-card">@Body</div>
+            @Credits
+        </section>
+    </main>
+}
 
 <div id="blazor-error-ui" data-nosnippet>
     Si è verificato un errore. <a href="">Ricarica</a>
@@ -73,11 +85,25 @@
     [CascadingParameter] private AssociationView? Brand { get; set; }
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     private bool SignedIn => Http.User.Identity?.IsAuthenticated == true;
-    private string? DisplayName => Http.User.FindFirst("display_name")?.Value;
-    private static RenderFragment Workspace => @<text>
-        <NavLink href="/" Match="NavLinkMatch.All"><CivixIcon Name="home" />Home</NavLink>
-        <NavLink href="/moduli"><CivixIcon Name="grid_view" />Moduli</NavLink>
-        <NavLink href="/rubrica"><CivixIcon Name="contact_phone" />Rubrica</NavLink>
-    </text>;
-    private bool Admin => Http.User.IsInRole(Role.Admin);
+    private string AccountName => Http.User.FindFirst("display_name")?.Value is { Length: > 0 } name
+        ? name : Http.User.Identity?.Name ?? "Il mio profilo";
+    private string Logo => Brand?.LogoId is Guid logo ? $"/immagini/{logo}" : "/civix-192.png";
+
+    private static RenderFragment Theme => @<label class="theme-picker">
+        <CivixIcon Name="contrast" />
+        <select id="theme" aria-label="Tema">
+            <option value="auto">Automatico</option>
+            <option value="light">Chiaro</option>
+            <option value="dark">Scuro</option>
+        </select>
+    </label>;
+
+    private static RenderFragment Credits => @<footer>
+        <nav aria-label="Licenza e sorgenti">
+            <span>Civix 0.4.0</span>
+            <a href="sorgenti">Codice sorgente</a>
+            <a href="licenza">AGPL-3.0-only</a>
+            <a href="attribuzioni">Licenze di terzi</a>
+        </nav>
+    </footer>;
 }
