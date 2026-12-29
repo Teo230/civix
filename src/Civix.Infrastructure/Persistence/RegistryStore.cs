@@ -15,23 +15,23 @@ internal sealed partial class RegistryStore(IDbContextFactory<CivixDb> factory, 
     private readonly IDataProtector documents = protection.CreateProtector("Civix.Mandates.v1");
     private readonly IDataProtector phones = protection.CreateProtector("Civix.Phone.v1");
 
-    internal static RegistrySettings Settings(Association association) =>
-        association.RegistryConfiguration == null ? new() :
-            JsonSerializer.Deserialize<RegistrySettings>(association.RegistryConfiguration)!;
+    internal static RegistrySettings Settings(Company Company) =>
+        Company.RegistryConfiguration == null ? new() :
+            JsonSerializer.Deserialize<RegistrySettings>(Company.RegistryConfiguration)!;
 
     public async Task<RegistrySettings> SettingsAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return Settings(await db.Associations.AsNoTracking().SingleAsync());
+        return Settings(await db.Companies.AsNoTracking().SingleAsync());
     }
 
-    private async Task WriteAsync(string message, Func<CivixDb, Association, Task> apply)
+    private async Task WriteAsync(string message, Func<CivixDb, Company, Task> apply)
     {
         await using var db = await factory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // Serialize numbering, duplicate checks and configuration changes on the installation singleton.
-        var association = await db.Associations.FromSqlRaw("""SELECT * FROM "Associations" FOR UPDATE""").SingleAsync();
-        await apply(db, association);
+        var Company = await db.Companies.FromSqlRaw("""SELECT * FROM "Companies" FOR UPDATE""").SingleAsync();
+        await apply(db, Company);
         try
         {
             await db.SaveChangesAsync();
@@ -46,18 +46,18 @@ internal sealed partial class RegistryStore(IDbContextFactory<CivixDb> factory, 
     }
 
     public Task ConfigureAsync(Func<RegistrySettings, RegistrySettings> update) =>
-        WriteAsync("Configurazione anagrafica aggiornata", async (db, association) =>
+        WriteAsync("Configurazione anagrafica aggiornata", async (db, Company) =>
         {
-            var next = update(Settings(association));
+            var next = update(Settings(Company));
             if (await db.Volunteers.AnyAsync(v => !next.Statuses.Contains(v.Status) || !next.Memberships.Contains(v.Membership)))
                 throw new InvalidDataException();
-            association.RegistryConfiguration = JsonSerializer.Serialize(next);
+            Company.RegistryConfiguration = JsonSerializer.Serialize(next);
         });
 
     public async Task<Structure> StructureAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        var raw = await db.Associations.Select(a => a.OrganizationDetails).SingleAsync();
+        var raw = await db.Companies.Select(a => a.OrganizationDetails).SingleAsync();
         var organization = raw == null ? new Organization("", "", "", "", []) : JsonSerializer.Deserialize<Organization>(raw)!;
         return new(organization, await db.Sites.AsNoTracking().OrderBy(s => s.Name).ToArrayAsync(),
             await db.Mandates.OrderByDescending(m => m.End).Select(m => new Term(m.Id, m.Volunteer.Name,
@@ -65,9 +65,9 @@ internal sealed partial class RegistryStore(IDbContextFactory<CivixDb> factory, 
     }
 
     public Task SaveOrganizationAsync(Organization data) =>
-        WriteAsync("Dati associativi aggiornati", (_, association) =>
+        WriteAsync("Dati associativi aggiornati", (_, Company) =>
         {
-            association.OrganizationDetails = JsonSerializer.Serialize(data);
+            Company.OrganizationDetails = JsonSerializer.Serialize(data);
             return Task.CompletedTask;
         });
 

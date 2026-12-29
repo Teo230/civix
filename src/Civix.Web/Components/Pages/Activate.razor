@@ -12,7 +12,7 @@
 </form>
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     private int Minimum => Brand?.MinimumLength ?? 12;
     [SupplyParameterFromQuery(Name = "errore")] public bool Error { get; set; }
 }

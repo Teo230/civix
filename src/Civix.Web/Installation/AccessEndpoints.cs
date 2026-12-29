@@ -2,7 +2,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using Civix.Application.Features.Access;
 using Civix.Application.Features.Registry;
-using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 using Civix.Web.Extensions;
 
 namespace Civix.Web.Installation;

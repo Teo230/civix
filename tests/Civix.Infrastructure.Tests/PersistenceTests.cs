@@ -11,7 +11,7 @@ namespace Civix.Infrastructure.Tests;
 public sealed class PersistenceTests
 {
     [Fact]
-    public void CardContainsTheAssociationAndThePermanentNumber()
+    public void CardContainsTheCompanyAndThePermanentNumber()
     {
         var services = new ServiceCollection();
         services.AddInfrastructure("Host=localhost", PostgreSqlMigrations.AssemblyName);
@@ -35,7 +35,7 @@ public sealed class PersistenceTests
         Assert.Contains("20261220172356_Foundation", db.Database.GetMigrations());
         Assert.Contains("20261222183046_VolunteerAccess", db.Database.GetMigrations());
         Assert.Contains("20261222191359_ProfileDisplayName", db.Database.GetMigrations());
-        Assert.Contains("20261226220204_AssociationRegistry", db.Database.GetMigrations());
+        Assert.Contains("20261226220204_CompanyRegistry", db.Database.GetMigrations());
         Assert.False(db.Database.HasPendingModelChanges());
     }
 }

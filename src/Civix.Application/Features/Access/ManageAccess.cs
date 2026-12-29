@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 
 namespace Civix.Application.Features.Access;
 

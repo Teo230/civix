@@ -1,5 +1,8 @@
 using Civix.Application.Features.Access;
 using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
+using Civix.Domain.Extensions;
 using Civix.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +24,8 @@ internal sealed partial class AccessStore
     {
         await using var db = await factory.CreateDbContextAsync();
         var account = await ActorAsync(db, actor);
-        var rules = AccessRules.For(account);
-        var settings = RegistryStore.Settings(await db.Associations.SingleAsync());
+        var rules = AccessRulesExtensions.For(account);
+        var settings = RegistryStore.Settings(await db.Companies.SingleAsync());
         var field = settings.Phone;
         var directory = settings.Fields.Where(f => f.Key != "telefono" && f.Audience == FieldAudience.Directory).ToArray();
         var members = await db.Volunteers.AsNoTracking().Where(rules.Filter(rules.Read))
@@ -46,8 +49,8 @@ internal sealed partial class AccessStore
     {
         await using var db = await factory.CreateDbContextAsync();
         var account = await ActorAsync(db, actor);
-        var rules = AccessRules.For(account);
-        var field = RegistryStore.Settings(await db.Associations.SingleAsync()).Phone;
+        var rules = AccessRulesExtensions.For(account);
+        var field = RegistryStore.Settings(await db.Companies.SingleAsync()).Phone;
         var target = await db.Volunteers.Where(rules.Filter(rules.Write)).SingleOrDefaultAsync(v => v.Id == member);
         if (target == null || !field.Visible(Admin(account), target.Id == rules.MemberId) ||
             target.ProtectedProposal != null) return false;
@@ -67,14 +70,14 @@ internal sealed partial class AccessStore
     {
         await using var db = await factory.CreateDbContextAsync();
         var a = await ActorAsync(db, actor);
-        var visible = RegistryStore.Settings(await db.Associations.SingleAsync()).Phone.Visible(false, true);
+        var visible = RegistryStore.Settings(await db.Companies.SingleAsync()).Phone.Visible(false, true);
         return new(new PersonalData(a.Email, a.AdditionalRoles.Prepend(a.Role).Select(r => r.Name).ToArray(),
             a.Volunteer?.Name, a.Volunteer?.Team, visible ? Phone(a.Volunteer) : null, a.DisplayName), visible && CanEditPhone(a));
     }
 
     private static bool CanEditPhone(Account account)
     {
-        var rules = AccessRules.For(account);
+        var rules = AccessRulesExtensions.For(account);
         return account.Volunteer != null && rules.Write != AccessScope.None;
     }
 
@@ -93,8 +96,8 @@ internal sealed partial class AccessStore
     {
         await using var db = await factory.CreateDbContextAsync();
         var account = await ActorAsync(db, actor);
-        var rules = AccessRules.For(account);
-        var field = RegistryStore.Settings(await db.Associations.SingleAsync()).Phone;
+        var rules = AccessRulesExtensions.For(account);
+        var field = RegistryStore.Settings(await db.Companies.SingleAsync()).Phone;
         if (rules.Export == AccessScope.None) return null;
         var name = fields.Contains("nome");
         var team = fields.Contains("squadra");

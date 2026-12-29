@@ -1,8 +1,9 @@
 @page "/accessi"
+@using Civix.Domain.Entities.Access
 @attribute [Authorize(Policy = "admin")]
 @inject IAccessStore Store
 @inject IRegistryStore RegistryStore
-@inject IAssociationQueries Queries
+@inject ICompanyQueries Queries
 @inject Civix.Web.Extensions.OidcSettings Oidc
 
 <PageTitle>Volontari e accessi · Civix</PageTitle>

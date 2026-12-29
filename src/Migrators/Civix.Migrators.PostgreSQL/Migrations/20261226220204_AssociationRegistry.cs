@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Civix.Migrators.PostgreSQL.Migrations
 {
     /// <inheritdoc />
-    public partial class AssociationRegistry : Migration
+    public partial class CompanyRegistry : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -56,13 +56,13 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
             migrationBuilder.AddColumn<string>(
                 name: "OrganizationDetails",
-                table: "Associations",
+                table: "Companies",
                 type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "RegistryConfiguration",
-                table: "Associations",
+                table: "Companies",
                 type: "text",
                 nullable: true);
 
@@ -208,11 +208,11 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
             migrationBuilder.DropColumn(
                 name: "OrganizationDetails",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "RegistryConfiguration",
-                table: "Associations");
+                table: "Companies");
         }
     }
 }

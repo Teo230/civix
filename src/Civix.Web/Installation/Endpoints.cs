@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Civix.Application.Common.Interfaces;
-using Civix.Application.Features.Associations;
-using Civix.Application.Features.Associations.Commands;
+using Civix.Application.Features.Companies;
+using Civix.Application.Features.Companies.Commands;
 using Civix.Web.Extensions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -80,11 +80,11 @@ public static class Endpoints
             }
         }).RequireAuthorization("admin");
 
-        app.MapGet("/configurazione.json", async (IAssociationStore store) =>
+        app.MapGet("/configurazione.json", async (ICompanyStore store) =>
             Results.File(JsonSerializer.SerializeToUtf8Bytes(await store.ExportAsync()),
                 "application/json", "civix-0.4.0.json")).RequireAuthorization("admin");
 
-        app.MapGet("/immagini/{id:guid}", async (Guid id, IAssociationQueries queries) =>
+        app.MapGet("/immagini/{id:guid}", async (Guid id, ICompanyQueries queries) =>
         {
             var file = await queries.GetImageAsync(id);
             if (file is null) return Results.NotFound();
@@ -92,7 +92,7 @@ public static class Endpoints
         });
     }
 
-    private static async Task<IResult> ConfigureAsync(HttpRequest request, ConfigureAssociation command)
+    private static async Task<IResult> ConfigureAsync(HttpRequest request, ConfigureCompany command)
     {
         var form = await request.ReadFormAsync();
         try

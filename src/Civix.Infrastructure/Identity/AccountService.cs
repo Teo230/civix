@@ -30,7 +30,7 @@ internal sealed class AccountService(IDbContextFactory<CivixDb> factory, IPasswo
         if (string.IsNullOrWhiteSpace(subject) || subject.Length > 255) return null;
         var key = ExternalKey(issuer, subject);
         var account = await Active(db).SingleOrDefaultAsync(a => a.ExternalKey == key &&
-            db.Associations.Any(org => org.Authority == issuer && org.ProtectedSecret != null));
+            db.Companies.Any(org => org.Authority == issuer && org.ProtectedSecret != null));
         return await DescribeAsync(db, account);
     }
 
@@ -54,5 +54,5 @@ internal sealed class AccountService(IDbContextFactory<CivixDb> factory, IPasswo
     private static async Task<SignedInAccount?> DescribeAsync(CivixDb db, Account? account) =>
         account == null ? null : new(account.Id, account.Email,
             account.AdditionalRoles.Prepend(account.Role).Select(r => r.Name).ToArray(),
-            account.Stamp, await db.Associations.Select(a => a.SessionMinutes).SingleAsync(), account.DisplayName);
+            account.Stamp, await db.Companies.Select(a => a.SessionMinutes).SingleAsync(), account.DisplayName);
 }

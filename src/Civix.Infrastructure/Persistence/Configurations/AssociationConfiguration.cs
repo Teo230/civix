@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Civix.Infrastructure.Persistence.Configurations;
 
-internal sealed class AssociationConfiguration : IEntityTypeConfiguration<Association>
+internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
 {
-    public void Configure(EntityTypeBuilder<Association> builder)
+    public void Configure(EntityTypeBuilder<Company> builder)
     {
         builder.Property(a => a.MinimumLength).HasDefaultValue(12);
         builder.Property(a => a.SessionMinutes).HasDefaultValue(240);
-        builder.ToTable(t => t.HasCheckConstraint("single_association", "\"Id\" = 1"));
+        builder.ToTable(t => t.HasCheckConstraint("single_Company", "\"Id\" = 1"));
 
         builder.Property(a => a.Id).ValueGeneratedNever();
         builder.Property(a => a.Name).HasMaxLength(100);

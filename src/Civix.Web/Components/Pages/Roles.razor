@@ -1,6 +1,7 @@
 @page "/ruoli"
+@using Civix.Domain.Enumerations
 @attribute [Authorize(Policy = "admin")]
-@inject IAssociationQueries Queries
+@inject ICompanyQueries Queries
 
 <PageTitle>Ruoli e permessi · Civix</PageTitle>
 <DeskHeading Title="Ruoli e permessi" Description="Gestisci i ruoli e gli ambiti di accesso ai recapiti." />
@@ -20,8 +21,8 @@
                 {
                     <tr>
                         <td><strong>@role.Name</strong></td>
-                        <td>@Labels[(int)(role.Name == Role.Admin ? AccessScope.Association : role.Read)]</td>
-                        <td>@Labels[(int)(role.Name == Role.Admin ? AccessScope.Association : role.Write)]</td>
+                        <td>@Labels[(int)(role.Name == Role.Admin ? AccessScope.Company : role.Read)]</td>
+                        <td>@Labels[(int)(role.Name == Role.Admin ? AccessScope.Company : role.Write)]</td>
                         <td>@(role.Export ? "Sì" : "No")</td>
                         <td>
                             <ActionDialog Label="Modifica" Title="@($"Modifica ruolo · {role.Name}")">
@@ -30,10 +31,10 @@
                                     <input type="hidden" name="id" value="@role.Id" />
                                     @foreach (var field in new[] { "read", "write" })
                                     {
-                                        var scope = role.Name == Role.Admin ? AccessScope.Association : field == "read" ? role.Read : role.Write;
+                                        var scope = role.Name == Role.Admin ? AccessScope.Company : field == "read" ? role.Read : role.Write;
                                         <label>@(field == "read" ? "Lettura" : "Modifica")
                                             <select class="form-select" name="@field">
-                                                @foreach (var option in Enum.GetValues<AccessScope>().Where(s => role.Name != Role.Admin || s == AccessScope.Association))
+                                                @foreach (var option in Enum.GetValues<AccessScope>().Where(s => role.Name != Role.Admin || s == AccessScope.Company))
                                                 {
                                                     <option value="@((int)option)" selected="@(scope == option)">@Labels[(int)option]</option>
                                                 }

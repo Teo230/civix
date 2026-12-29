@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Civix.Domain.Tests;
 
-public sealed class AssociationRulesTests
+public sealed class CompanyRulesTests
 {
     [Theory]
     [InlineData("  ", "#1557a0")]
@@ -11,7 +11,7 @@ public sealed class AssociationRulesTests
     [InlineData("Civix", "#12345678")]
     public void IdentityRequiresNameAndRgbColor(string name, string color)
     {
-        Assert.Throws<InvalidDataException>(() => Association.ValidateIdentity(name, "", color));
+        Assert.Throws<InvalidDataException>(() => Company.ValidateIdentity(name, "", color));
     }
 
     [Fact]

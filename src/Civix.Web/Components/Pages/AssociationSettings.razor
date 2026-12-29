@@ -13,6 +13,6 @@
 </form>
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
 }

@@ -1,5 +1,8 @@
 using Civix.Application.Features.Access;
 using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
+using Civix.Domain.Extensions;
 using Xunit;
 
 namespace Civix.Application.Tests;
@@ -24,7 +27,7 @@ public sealed class AccessTests
     {
         var account = CreateAccount();
         var peer = new Volunteer { Id = Guid.NewGuid(), Name = "Bruno", Team = "Nord" };
-        var rules = AccessRules.For(account);
+        var rules = AccessRulesExtensions.For(account);
         Assert.True(rules.Filter(rules.Read).Compile()(peer));
         Assert.False(rules.Filter(rules.Write).Compile()(peer));
         Assert.True(rules.Filter(rules.Write).Compile()(self));
@@ -32,7 +35,7 @@ public sealed class AccessTests
         peer.Team = "Sud";
         Assert.False(rules.Filter(rules.Read).Compile()(peer));
         self.Team = peer.Team = "";
-        Assert.False(AccessRules.For(account).Filter(AccessScope.Team).Compile()(peer));
+        Assert.False(AccessRulesExtensions.For(account).Filter(AccessScope.Team).Compile()(peer));
         Assert.False(rules.Filter((AccessScope)42).Compile()(self));
     }
 
@@ -41,11 +44,11 @@ public sealed class AccessTests
     {
         var account = CreateAccount();
         account.Role.CanExport = true;
-        var rules = AccessRules.For(account);
+        var rules = AccessRulesExtensions.For(account);
         Assert.Equal(AccessScope.Team, rules.Read);
         Assert.Equal(AccessScope.Self, rules.Export);
         account.AdditionalRoles.Single().CanExport = true;
-        Assert.Equal(AccessScope.Team, AccessRules.For(account).Export);
+        Assert.Equal(AccessScope.Team, AccessRulesExtensions.For(account).Export);
     }
 
     [Fact]
@@ -53,11 +56,11 @@ public sealed class AccessTests
     {
         var account = CreateAccount();
         account.AdditionalRoles.Add(new Role { Name = Role.Admin });
-        Assert.Equal(AccessScope.None, AccessRules.For(account).Export);
+        Assert.Equal(AccessScope.None, AccessRulesExtensions.For(account).Export);
         account.Role.CanExport = true;
-        Assert.Equal(AccessScope.Self, AccessRules.For(account).Export);
+        Assert.Equal(AccessScope.Self, AccessRulesExtensions.For(account).Export);
         account.Disabled = true;
-        Assert.Throws<UnauthorizedAccessException>(() => AccessRules.For(account));
+        Assert.Throws<UnauthorizedAccessException>(() => AccessRulesExtensions.For(account));
     }
 
     [Fact]

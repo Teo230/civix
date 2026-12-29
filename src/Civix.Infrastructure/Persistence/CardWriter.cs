@@ -17,7 +17,7 @@ internal sealed class CardWriter : ICardWriter
         return buffer.ToArray();
     }
 
-    public byte[] Create(string association, string heading, string color, byte[]? logo, string title, Entry person)
+    public byte[] Create(string Company, string heading, string color, byte[]? logo, string title, Entry person)
     {
         using var pdf = new PdfDocumentBuilder();
         var font = pdf.AddTrueTypeFont(Font);
@@ -45,7 +45,7 @@ internal sealed class CardWriter : ICardWriter
             var width = page.MeasureText(text, size, point, font).Sum(l => l.Width);
             page.AddText(text, width > 231 - x ? size * (231 - x) / width : size, point, font);
         }
-        Line(association, left, 129, 11);
+        Line(Company, left, 129, 11);
         Line(heading, left, 114, 8);
         Line(title, 12, 86, 9);
         Line(person.Name, 12, 65, 15);

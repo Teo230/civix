@@ -2,9 +2,6 @@ using System.Globalization;
 
 namespace Civix.Domain.Entities;
 
-public enum FieldKind { Text, Number, Date, Boolean, Choice, Multiple }
-public enum FieldAudience { Office, Personal, Directory }
-
 public sealed record RegistryField(string Key, string Section, string Label, FieldKind Kind = FieldKind.Text,
     bool Required = false, FieldAudience Audience = FieldAudience.Personal, string[]? Choices = null)
 {

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
-using Civix.Application.Features.Associations;
+using Civix.Application.Features.Companies;
 using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
 using Microsoft.Extensions.Caching.Memory;
@@ -49,13 +49,13 @@ internal static class RegistryEndpoints
         forms.MapGet("/tessera/{id:guid}", CardAsync).RequireAuthorization("admin");
     }
 
-    private static async Task<IResult> CardAsync(Guid id, IRegistryStore store, IAssociationQueries queries, ICardWriter writer)
+    private static async Task<IResult> CardAsync(Guid id, IRegistryStore store, ICompanyQueries queries, ICardWriter writer)
     {
         var record = await store.RecordAsync(id);
-        var association = await queries.GetIdentityAsync();
-        if (record == null || association == null) return Results.NotFound();
-        var logo = association.LogoId is Guid logoId ? await queries.GetImageAsync(logoId) : null;
-        var card = writer.Create(association.Name, association.Heading, association.Color, logo?.Data,
+        var Company = await queries.GetIdentityAsync();
+        if (record == null || Company == null) return Results.NotFound();
+        var logo = Company.LogoId is Guid logoId ? await queries.GetImageAsync(logoId) : null;
+        var card = writer.Create(Company.Name, Company.Heading, Company.Color, logo?.Data,
             (await store.SettingsAsync()).CardTitle, record.Person);
         return Results.File(card, "application/pdf", "tessera.pdf");
     }

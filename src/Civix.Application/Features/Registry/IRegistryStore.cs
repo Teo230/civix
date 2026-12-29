@@ -36,5 +36,5 @@ public interface IRegistryStore
 
 public interface ICardWriter
 {
-    byte[] Create(string association, string heading, string color, byte[]? logo, string title, Entry person);
+    byte[] Create(string Company, string heading, string color, byte[]? logo, string title, Entry person);
 }

@@ -2,6 +2,8 @@ using Civix.Application.Common.Interfaces;
 using Civix.Application.Features.Access;
 using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 using Civix.Infrastructure.Persistence;
 using Civix.Migrators.PostgreSQL;
 using Microsoft.AspNetCore.DataProtection;
@@ -55,7 +57,7 @@ public sealed class AccessPersistenceTests
             var password = Guid.NewGuid().ToString("N");
             var hash = new PasswordHasher<Account>().HashPassword(admin, password);
             await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO "Associations" ("Id", "Name", "Heading", "Color") VALUES (1, 'Demo', '', '#1557a0');
+                INSERT INTO "Companies" ("Id", "Name", "Heading", "Color") VALUES (1, 'Demo', '', '#1557a0');
                 INSERT INTO "Roles" ("Name") VALUES ('Amministratore'), ('Socio');
                 """);
             await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -136,7 +138,7 @@ public sealed class AccessPersistenceTests
             var settings = new Provider(issuer, "client", "test-secret");
             await store.ConfigureProviderAsync(settings);
             Assert.Equal(settings, await store.ProviderAsync());
-            Assert.NotEqual(settings.Secret, (await db.Associations.AsNoTracking().SingleAsync()).ProtectedSecret);
+            Assert.NotEqual(settings.Secret, (await db.Companies.AsNoTracking().SingleAsync()).ProtectedSecret);
             await store.ChangeAsync(id, "link", [], "member");
             Assert.Null(await accounts.ExternalAsync(issuer, "other"));
             Assert.Null(await accounts.ExternalAsync("https://other.example.test", "member"));

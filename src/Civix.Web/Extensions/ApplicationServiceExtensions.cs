@@ -1,5 +1,5 @@
 using Civix.Application.Features.Access;
-using Civix.Application.Features.Associations.Commands;
+using Civix.Application.Features.Companies.Commands;
 using Civix.Application.Features.Registry;
 using Civix.Infrastructure;
 using Civix.Migrators.PostgreSQL;
@@ -17,7 +17,7 @@ internal static class ApplicationServiceExtensions
         }
 
         services.AddInfrastructure(connection, PostgreSqlMigrations.AssemblyName);
-        services.AddScoped<ConfigureAssociation>();
+        services.AddScoped<ConfigureCompany>();
         services.AddScoped<ManageAccess>();
         services.AddScoped<ManageRegistry>();
         services.AddMemoryCache();

@@ -33,7 +33,7 @@ else
 }
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
 }

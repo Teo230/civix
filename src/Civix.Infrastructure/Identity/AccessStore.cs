@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using Civix.Application.Features.Access;
 using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 using Civix.Infrastructure.Operations;
 using Civix.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
@@ -34,7 +36,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
     public async Task<AuthenticationSettings> AuthenticationAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Associations.Select(a => new AuthenticationSettings(a.MinimumLength, a.SessionMinutes,
+        return await db.Companies.Select(a => new AuthenticationSettings(a.MinimumLength, a.SessionMinutes,
             a.Authority, a.ClientId)).SingleAsync();
     }
 
@@ -118,7 +120,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
         var hash = AccountService.Digest(code);
         var account = await db.Accounts.SingleOrDefaultAsync(a => a.CodeHash == hash && !a.Disabled);
         if (account?.ExpiresUtc is not DateTime expiry || expiry <= DateTime.UtcNow ||
-            password.Length < await db.Associations.Select(a => a.MinimumLength).SingleAsync()) return false;
+            password.Length < await db.Companies.Select(a => a.MinimumLength).SingleAsync()) return false;
         account.PasswordHash = hasher.HashPassword(account, password);
         Invalidate(account);
         try { await SaveAsync(db, "Password impostata"); }
@@ -145,7 +147,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
             case "roles": await AssignAsync(db, target, roles); break;
             case "unlink": target.ExternalKey = null; break;
             case "link" when subject.Length is > 0 and <= 255 && !string.IsNullOrWhiteSpace(subject):
-                var issuer = await db.Associations.Select(a => a.Authority).SingleAsync() ?? throw new InvalidDataException();
+                var issuer = await db.Companies.Select(a => a.Authority).SingleAsync() ?? throw new InvalidDataException();
                 target.ExternalKey = AccountService.ExternalKey(issuer, subject);
                 break;
             default: throw new InvalidDataException();
@@ -167,7 +169,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
     public async Task SettingsAsync(int minimumLength, int sessionMinutes)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var settings = await db.Associations.SingleAsync();
+        var settings = await db.Companies.SingleAsync();
         settings.MinimumLength = minimumLength;
         settings.SessionMinutes = sessionMinutes;
         await SaveAsync(db, "Criteri di accesso aggiornati");
@@ -176,7 +178,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
     public async Task ConfigureProviderAsync(Provider? provider)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var settings = await db.Associations.SingleAsync();
+        var settings = await db.Companies.SingleAsync();
         settings.Authority = provider?.Authority;
         settings.ClientId = provider?.ClientId;
         settings.ProtectedSecret = provider == null ? null : secrets.Protect(provider.Secret);
@@ -186,7 +188,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
     public async Task<Provider?> ProviderAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        var settings = await db.Associations.SingleOrDefaultAsync();
+        var settings = await db.Companies.SingleOrDefaultAsync();
         return settings?.Authority == null ? null :
             new(settings.Authority, settings.ClientId!, secrets.Unprotect(settings.ProtectedSecret!));
     }

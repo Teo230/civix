@@ -54,7 +54,7 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                     b.ToTable("Accounts");
                 });
 
-            modelBuilder.Entity("Civix.Domain.Entities.Association", b =>
+            modelBuilder.Entity("Civix.Domain.Entities.Company", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -86,9 +86,9 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
                     b.HasIndex("LogoId");
 
-                    b.ToTable("Associations", t =>
+                    b.ToTable("Companies", t =>
                         {
-                            t.HasCheckConstraint("single_association", "\"Id\" = 1");
+                            t.HasCheckConstraint("single_Company", "\"Id\" = 1");
                         });
                 });
 
@@ -161,7 +161,7 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Civix.Domain.Entities.Association", b =>
+            modelBuilder.Entity("Civix.Domain.Entities.Company", b =>
                 {
                     b.HasOne("Civix.Domain.Entities.Attachment", null)
                         .WithMany()

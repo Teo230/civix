@@ -82,7 +82,7 @@ else
 </div>
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     private bool SignedIn => Http.User.Identity?.IsAuthenticated == true;
     private string AccountName => Http.User.FindFirst("display_name")?.Value is { Length: > 0 } name

@@ -1,6 +1,6 @@
 using Civix.Application.Common.Interfaces;
 using Civix.Application.Features.Access;
-using Civix.Application.Features.Associations;
+using Civix.Application.Features.Companies;
 using Civix.Application.Features.Diagnostics;
 using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
@@ -25,8 +25,8 @@ public static class DependencyInjection
         services.AddScoped<IRegistryStore, RegistryStore>();
         services.AddSingleton<ICardWriter, CardWriter>();
         services.AddScoped<IAccountService, AccountService>();
-        services.AddScoped<IAssociationStore, AssociationStore>();
-        services.AddScoped<IAssociationQueries, AssociationQueries>();
+        services.AddScoped<ICompanyStore, CompaniesStore>();
+        services.AddScoped<ICompanyQueries, CompanyQueries>();
         services.AddScoped<IServiceDiagnostics, ServiceDiagnostics>();
         services.AddSingleton<AttachmentStore>();
         services.AddSingleton<ServiceLog>();

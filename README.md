@@ -76,7 +76,7 @@ Prima di aggiornare dalla 0.3.0 conserva una copia completa di database, file, c
 
 ### Accessi e permessi
 
-In alternativa al wizard imposta insieme `CIVIX_ADMIN_EMAIL`, `CIVIX_ADMIN_PASSWORD` e `CIVIX_ASSOCIATION_NAME` nel processo web prima del primo avvio. Valgono gli stessi limiti del wizard. Se manca un valore su database vuoto, l’avvio fallisce. Con un’associazione esistente il servizio ignora le tre variabili. Rimuovile dopo la configurazione. In Compose passale esplicitamente al servizio web tramite un override privato.
+In alternativa al wizard imposta insieme `CIVIX_ADMIN_EMAIL`, `CIVIX_ADMIN_PASSWORD` e `CIVIX_Company_NAME` nel processo web prima del primo avvio. Valgono gli stessi limiti del wizard. Se manca un valore su database vuoto, l’avvio fallisce. Con un’associazione esistente il servizio ignora le tre variabili. Rimuovile dopo la configurazione. In Compose passale esplicitamente al servizio web tramite un override privato.
 
 La **Panoramica** mostra la data, i riepiloghi e le azioni rapide. Gli amministratori vedono le richieste da esaminare, le schede da verificare e le prossime scadenze dei mandati. Gli altri utenti trovano i recapiti autorizzati e lo stato della propria richiesta. Sul computer usa il menu laterale. Su tablet e smartphone apri il menu in alto a destra. Premi Esc per chiuderlo con la tastiera.
 

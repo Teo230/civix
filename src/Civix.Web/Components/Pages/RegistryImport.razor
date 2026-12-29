@@ -1,5 +1,6 @@
 @page "/anagrafica/importa"
 @attribute [Authorize(Policy = "admin")]
+@using Civix.Application.Features.Companies
 @using Microsoft.Extensions.Caching.Memory
 @inject IMemoryCache Cache
 @inject IRegistryStore Store

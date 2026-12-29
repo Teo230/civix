@@ -53,7 +53,7 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Associations",
+                name: "Companies",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "integer", nullable: false),
@@ -65,15 +65,15 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Associations", x => x.Id);
-                    table.CheckConstraint("single_association", "\"Id\" = 1");
+                    table.PrimaryKey("PK_Companies", x => x.Id);
+                    table.CheckConstraint("single_Company", "\"Id\" = 1");
                     table.ForeignKey(
-                        name: "FK_Associations_Attachments_IconId",
+                        name: "FK_Companies_Attachments_IconId",
                         column: x => x.IconId,
                         principalTable: "Attachments",
                         principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_Associations_Attachments_LogoId",
+                        name: "FK_Companies_Attachments_LogoId",
                         column: x => x.LogoId,
                         principalTable: "Attachments",
                         principalColumn: "Id");
@@ -111,13 +111,13 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                 column: "RoleName");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Associations_IconId",
-                table: "Associations",
+                name: "IX_Companies_IconId",
+                table: "Companies",
                 column: "IconId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Associations_LogoId",
-                table: "Associations",
+                name: "IX_Companies_LogoId",
+                table: "Companies",
                 column: "LogoId");
         }
 
@@ -128,7 +128,7 @@ namespace Civix.Migrators.PostgreSQL.Migrations
                 name: "Accounts");
 
             migrationBuilder.DropTable(
-                name: "Associations");
+                name: "Companies");
 
             migrationBuilder.DropTable(
                 name: "Schedules");

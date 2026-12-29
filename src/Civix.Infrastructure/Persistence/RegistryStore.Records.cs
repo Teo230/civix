@@ -2,6 +2,8 @@ using System.Text.Json;
 using Civix.Application.Features.Access;
 using Civix.Application.Features.Registry;
 using Civix.Domain.Entities;
+using Civix.Domain.Enumerations;
+using Civix.Domain.Extensions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,7 +45,7 @@ internal sealed partial class RegistryStore
         await using var db = await factory.CreateDbContextAsync();
         var v = await db.Volunteers.AsNoTracking().Include(v => v.History).SingleOrDefaultAsync(v => v.Id == id);
         if (v == null) return null;
-        return new(Summary(v), v.Revision, Settings(await db.Associations.SingleAsync()).Fields, Values(v),
+        return new(Summary(v), v.Revision, Settings(await db.Companies.SingleAsync()).Fields, Values(v),
             v.ProtectedProposal == null ? null : Decode(v.ProtectedProposal), v.History.OrderByDescending(e => e.AtUtc).ToArray());
     }
 
@@ -56,7 +58,7 @@ internal sealed partial class RegistryStore
         await using var db = await factory.CreateDbContextAsync();
         var account = await ActorAsync(db, actor);
         if (account.Volunteer is not { } v) return null;
-        var fields = Settings(await db.Associations.SingleAsync()).Fields.Where(f => f.Visible(false, true)).ToArray();
+        var fields = Settings(await db.Companies.SingleAsync()).Fields.Where(f => f.Visible(false, true)).ToArray();
         var visible = fields.Select(f => f.Key).ToHashSet();
         return new(Summary(v), v.Revision, fields, Values(v).Where(p => visible.Contains(p.Key)).ToDictionary(), null, []);
     }
@@ -81,9 +83,9 @@ internal sealed partial class RegistryStore
     }
 
     public Task SaveAsync(Guid actor, Change change) =>
-        WriteAsync("Scheda volontario salvata", async (db, association) =>
+        WriteAsync("Scheda volontario salvata", async (db, Company) =>
         {
-            var settings = Settings(association);
+            var settings = Settings(Company);
             var values = RegistryRules.Validate(settings, change.Values);
             if (change.Id == Guid.Empty)
             {
@@ -107,20 +109,20 @@ internal sealed partial class RegistryStore
         });
 
     public Task ProposeAsync(Guid actor, Change change) =>
-        WriteAsync("Modifica anagrafica richiesta", async (db, association) =>
+        WriteAsync("Modifica anagrafica richiesta", async (db, Company) =>
         {
             var account = await ActorAsync(db, actor);
             var v = account.Volunteer ?? throw new InvalidDataException();
             if (v.Id != change.Id || v.Revision != change.Revision || v.ProtectedProposal != null)
                 throw new InvalidDataException();
-            var proposal = RegistryRules.Propose(Settings(association), Values(v), change.Values,
-                AccessRules.For(account).Write != AccessScope.None);
+            var proposal = RegistryRules.Propose(Settings(Company), Values(v), change.Values,
+                AccessRulesExtensions.For(account).Write != AccessScope.None);
             v.ProtectedProposal = details.Protect(JsonSerializer.Serialize(proposal));
             Record(v, actor, "Richiesta");
         });
 
     public Task ReviewAsync(Guid actor, Guid id, Guid revision, bool approve) =>
-        WriteAsync("Richiesta anagrafica esaminata", async (db, association) =>
+        WriteAsync("Richiesta anagrafica esaminata", async (db, Company) =>
         {
             var v = await db.Volunteers.FindAsync(id) ?? throw new InvalidDataException();
             if (v.Revision != revision || v.ProtectedProposal == null ||
@@ -128,7 +130,7 @@ internal sealed partial class RegistryStore
                 throw new InvalidDataException();
             if (approve)
             {
-                var settings = Settings(association);
+                var settings = Settings(Company);
                 var values = Values(v);
                 foreach (var (key, value) in Decode(v.ProtectedProposal)) values[key] = value;
                 Apply(settings, v, RegistryRules.Validate(settings, values), actor, "Approvazione");
@@ -140,10 +142,10 @@ internal sealed partial class RegistryStore
     public async Task<PreviewRow[]> ImportAsync(Guid actor, Dictionary<string, string>[] rows, int[]? confirmedLines)
     {
         PreviewRow[] preview = [];
-        async Task PreviewAsync(CivixDb db, Association association)
+        async Task PreviewAsync(CivixDb db, Company Company)
         {
             var existing = await db.Volunteers.Select(v => new { v.Number, v.Name, v.ProtectedDetails }).ToArrayAsync();
-            var settings = Settings(association);
+            var settings = Settings(Company);
             preview = RegistryRules.Preview(settings, rows, existing.Select(v =>
                 (v.Number, v.Name, Decode(v.ProtectedDetails).GetValueOrDefault("cf", ""))));
             if (confirmedLines == null) return;
@@ -160,14 +162,14 @@ internal sealed partial class RegistryStore
         else
         {
             await using var db = await factory.CreateDbContextAsync();
-            await PreviewAsync(db, await db.Associations.SingleAsync());
+            await PreviewAsync(db, await db.Companies.SingleAsync());
         }
         return preview;
     }
 
     private static Dictionary<string, string> ExportColumns(Account account, RegistrySettings settings)
     {
-        var scope = AccessRules.For(account).Export;
+        var scope = AccessRulesExtensions.For(account).Export;
         if (scope == AccessScope.None) return [];
         var admin = account.AdditionalRoles.Append(account.Role).Any(r => r.Name == Role.Admin && r.CanExport);
         var allowed = ManageRegistry.Columns(settings);
@@ -183,16 +185,16 @@ internal sealed partial class RegistryStore
     public async Task<Dictionary<string, string>> ExportColumnsAsync(Guid actor)
     {
         await using var db = await factory.CreateDbContextAsync();
-        return ExportColumns(await ActorAsync(db, actor), Settings(await db.Associations.SingleAsync()));
+        return ExportColumns(await ActorAsync(db, actor), Settings(await db.Companies.SingleAsync()));
     }
 
     public async Task<Sheet?> ExportAsync(Guid actor, string[] fields)
     {
         await using var db = await factory.CreateDbContextAsync();
         var account = await ActorAsync(db, actor);
-        var rules = AccessRules.For(account);
+        var rules = AccessRulesExtensions.For(account);
         if (rules.Export == AccessScope.None) return null;
-        var settings = Settings(await db.Associations.SingleAsync());
+        var settings = Settings(await db.Companies.SingleAsync());
         var allowed = ExportColumns(account, settings);
         if (fields.Length == 0 || fields.Distinct().Count() != fields.Length) throw new InvalidDataException();
         if (fields.Except(allowed.Keys).Any()) return null;
