@@ -1,6 +1,6 @@
-namespace Civix.Application.Features.Associations;
+namespace Civix.Application.Features.Companies;
 
-public interface IAssociationStore
+public interface ICompanyStore
 {
     Task<bool> IsConfiguredAsync();
     Task<bool> TryCreateAsync(Snapshot snapshot, string email, string password);

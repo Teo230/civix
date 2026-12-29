@@ -11,6 +11,11 @@ The AGPL-3.0-only designation covers original Civix code. Third-party components
 
 The two license files are also served under `/_content/Civix.UI/`. Tabler is built on Bootstrap 5. Retain the CSS banner and copyright notices. The npm lock file also resolves @popperjs/core 2.11.8 (MIT). Its JavaScript is not copied into the current Civix distribution.
 
+## Membership cards
+
+- [PdfPig 0.1.16](https://github.com/UglyToad/PdfPig/tree/a7bb35662bbbf405efddad50aedc9bcdcf515afc), UglyToad and contributors, unmodified. The [Apache License 2.0](src/Civix.UI/wwwroot/material-symbols-LICENSE.txt) is included in the web assets.
+- [Lato Regular 2.015](https://github.com/google/fonts/tree/main/ofl/lato), copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Unmodified font embedded in Civix.Infrastructure for PDF generation. [SIL Open Font License 1.1](src/Civix.UI/wwwroot/lato-LICENSE.txt).
+
 ## Framework, templates and container
 
 Civix uses [Microsoft.AspNetCore.Authentication.OpenIdConnect 10.0.16](https://github.com/dotnet/aspnetcore), [Microsoft.IdentityModel and System.IdentityModel.Tokens.Jwt 8.19.2](https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet) and [Microsoft.Bcl.Cryptography 10.0.16](https://github.com/dotnet/runtime) (MIT, Microsoft and contributors, unmodified).

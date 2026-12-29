@@ -1,5 +1,6 @@
 using Civix.Application.Common.Interfaces;
 using Civix.Application.Features.Access;
+using Civix.Domain.Entities.Access;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
 

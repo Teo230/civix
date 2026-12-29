@@ -1,0 +1,46 @@
+@page "/direttivo"
+@attribute [Authorize(Policy = "admin")]
+@inject IRegistryStore Store
+
+<RegistryHeader Title="Il Direttivo" Links="false" />
+@if (data != null)
+{
+    <section class="card card-body">
+        <h2>Mandati e incarichi</h2>
+        <p>La nomina non cambia i permessi di accesso. Registra un nuovo mandato a ogni rinnovo.</p>
+        @if (people.Length > 0)
+        {
+            <form method="post" action="/azioni/registro" enctype="multipart/form-data" class="registry-grid mb-3">
+                <AntiforgeryToken />
+                <label>Volontario<select class="form-select" name="id" required>
+                    @foreach (var p in people) { <option value="@p.Id">@p.Name · @p.Number</option> }
+                </select></label>
+                <label>Incarico<input class="form-control" name="title" maxlength="100" required /></label>
+                <label>Nomina<input class="form-control" type="date" name="start" required /></label>
+                <label>Scadenza<input class="form-control" type="date" name="end" required /></label>
+                <label>Documento PDF, massimo 2 MiB<input class="form-control" type="file" name="document" accept=".pdf" /></label>
+                <div><button class="btn btn-primary" name="action" value="term">Registra mandato</button></div>
+            </form>
+        }
+        else { <a href="/anagrafica/nuova">Crea la prima scheda per assegnare un incarico</a> }
+        @foreach (var m in data.Terms)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            <div class="py-2 border-top text-break">
+                <strong>@m.Person · @m.Title</strong> · @(m.End < today ? "Scaduto" : m.Start > today ? "Futuro" : "In corso")
+                <div>@m.Start.ToString("dd/MM/yyyy") – @m.End.ToString("dd/MM/yyyy")
+                    @if (m.Document) { <a class="ms-2" href="/azioni/mandato/@m.Id" download>Scarica documento</a> }
+                </div>
+            </div>
+        }
+    </section>
+}
+@code {
+    private Structure? data;
+    private Entry[] people = [];
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Store.StructureAsync();
+        people = await Store.EntriesAsync();
+    }
+}

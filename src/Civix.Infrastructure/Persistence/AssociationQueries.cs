@@ -1,14 +1,14 @@
-using Civix.Application.Features.Associations;
+using Civix.Application.Features.Companies;
 using Microsoft.EntityFrameworkCore;
 
 namespace Civix.Infrastructure.Persistence;
 
-internal sealed class AssociationQueries(IDbContextFactory<CivixDb> factory, AttachmentStore files) : IAssociationQueries
+internal sealed class CompanyQueries(IDbContextFactory<CivixDb> factory, AttachmentStore files) : ICompanyQueries
 {
-    public async Task<AssociationView?> GetIdentityAsync()
+    public async Task<CompanyView?> GetIdentityAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Associations.Select(a => new AssociationView(a.Name, a.Heading, a.Color, a.LogoId, a.IconId, a.MinimumLength))
+        return await db.Companies.Select(a => new CompanyView(a.Name, a.Heading, a.Color, a.LogoId, a.IconId, a.MinimumLength))
             .SingleOrDefaultAsync();
     }
 

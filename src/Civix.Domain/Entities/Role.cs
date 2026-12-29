@@ -1,6 +1,6 @@
-namespace Civix.Domain.Entities;
+using Civix.Domain.Enumerations;
 
-public enum AccessScope { None, Self, Team, Association }
+namespace Civix.Domain.Entities;
 
 public sealed class Role
 {

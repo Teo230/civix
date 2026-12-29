@@ -1,0 +1,43 @@
+<div class="registry-grid">
+    <label>Nome e cognome<input class="form-control" required name="v.nome" maxlength="100" value="@Name" /></label>
+    @ChildContent
+</div>
+@foreach (var group in Fields.GroupBy(f => f.Section))
+{
+    <fieldset class="mt-3">
+        <legend class="h3">@group.Key</legend>
+        <div class="registry-grid">
+            @foreach (var field in group)
+            {
+                var value = Values.GetValueOrDefault(field.Key, "");
+                var key = "v." + field.Key;
+                <label class="text-break">@field.Label @(field.Required ? "*" : "")
+                    @if (field.Options.Length > 0)
+                    {
+                        var multiple = field.Kind == FieldKind.Multiple;
+                        @if (multiple) { <input type="hidden" name="@key" value="" /> }
+                        <select name="@key" class="form-select" multiple="@multiple" required="@field.Required">
+                            @if (!multiple) { <option value="">Seleziona</option> }
+                            @foreach (var choice in field.Options)
+                            {
+                                <option selected="@value.Split('|').Contains(choice)" value="@choice">@choice</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input class="form-control" name="@key" value="@value" required="@field.Required"
+                               type="@(field.Kind == FieldKind.Date ? "date" : field.Key == "telefono" ? "tel" : "text")"
+                               inputmode="@(field.Kind == FieldKind.Number ? "decimal" : null)" maxlength="@(field.Key == "telefono" ? 40 : 400)" />
+                    }
+                </label>
+            }
+        </div>
+    </fieldset>
+}
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public Dictionary<string, string> Values { get; set; } = [];
+    [Parameter] public RegistryField[] Fields { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

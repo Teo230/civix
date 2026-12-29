@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Civix.Application.Common.Interfaces;
 
-namespace Civix.Application.Features.Associations.Commands;
+namespace Civix.Application.Features.Companies.Commands;
 
 public enum SetupResult
 {
@@ -10,7 +10,7 @@ public enum SetupResult
     InvalidCode
 }
 
-public sealed class ConfigureAssociation(IAssociationStore store, ISetupAudit audit)
+public sealed class ConfigureCompany(ICompanyStore store, ISetupAudit audit)
 {
     public async Task<SetupResult> HandleAsync(string code, string email, string password, Branding brand)
     {

@@ -1,6 +1,6 @@
 using Civix.Domain.Entities;
 
-namespace Civix.Application.Features.Associations;
+namespace Civix.Application.Features.Companies;
 
 public sealed record Branding(string Name, string Heading, string Color, byte[]? Logo, byte[]? Icon)
 {
@@ -8,7 +8,7 @@ public sealed record Branding(string Name, string Heading, string Color, byte[]?
 
     public void Validate()
     {
-        Association.ValidateIdentity(Name, Heading, Color);
+        Company.ValidateIdentity(Name, Heading, Color);
         if (Logo is { Length: > ImageLimit } || Icon is { Length: > ImageLimit })
             throw new InvalidDataException();
     }

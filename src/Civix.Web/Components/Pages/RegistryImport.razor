@@ -1,0 +1,84 @@
+@page "/anagrafica/importa"
+@attribute [Authorize(Policy = "admin")]
+@using Civix.Application.Features.Companies
+@using Microsoft.Extensions.Caching.Memory
+@inject IMemoryCache Cache
+@inject IRegistryStore Store
+
+<RegistryHeader Title="Importa volontari" Description="Associa le colonne del file e controlla le schede prima della conferma." />
+@if (session == null)
+{
+    @if (FileId != null) { <p role="alert">Anteprima scaduta. Ricarica il file.</p> }
+    <form method="post" action="/azioni/registro" enctype="multipart/form-data" class="card card-body gap-3">
+        <AntiforgeryToken />
+        <h2>Carica un elenco</h2>
+        <p>Usa un CSV UTF-8 con virgola o punto e virgola, oppure il primo foglio Excel senza formule. Inserisci le intestazioni nella prima riga, le date come testo AAAA-MM-GG e separa le scelte multiple con |.</p>
+        <label>File CSV o XLSX, massimo 2 MiB e 1.000 volontari<input type="file" class="form-control" name="file" accept=".csv,.xlsx" required /></label>
+        <button class="btn btn-primary align-self-start" name="action" value="upload">Associa colonne</button>
+    </form>
+}
+else
+{
+    var sheet = session.Sheet;
+    <form method="post" action="/azioni/registro" class="card card-body mb-3">
+        <AntiforgeryToken />
+        <input type="hidden" name="token" value="@FileId" />
+        <h2>Associa le colonne</h2>
+        <p>Il nome è obbligatorio. Usa una sola colonna per campo. La sessione scade dopo 10 minuti.</p>
+        <div class="registry-grid">
+            @for (var index = 0; index < sheet.Headers.Length; index++)
+            {
+                var header = sheet.Headers[index];
+                var selected = session.Mapping?[index] ?? columns.FirstOrDefault(c =>
+                    c.Value.Equals(header, StringComparison.OrdinalIgnoreCase)).Key;
+                <label class="text-break">@header<select class="form-select" name="column">
+                    <option value="">Ignora</option>
+                    @foreach (var (key, label) in columns) { <option value="@key" selected="@(selected == key)">@label</option> }
+                </select></label>
+            }
+        </div>
+        <button class="btn align-self-start mt-3" name="action" value="preview">Mostra anteprima</button>
+    </form>
+    @if (session.Preview is { } preview)
+    {
+        var count = preview.Count(r => r.Error == null);
+        var keys = columns.Keys.Where(k => session.Mapping!.Contains(k) || k is "matricola" or "associativo" or "operativo").ToArray();
+        <section class="card card-body">
+            <h2>Anteprima · @count su @preview.Length importabili</h2>
+            <p>Le righe con errori o possibili duplicati saranno escluse. Le schede esistenti restano invariate.</p>
+            <div class="table-responsive mb-3">
+                <table class="records-table">
+                    <thead><tr><th>Riga</th><th>Esito</th>@foreach (var key in keys) { <th>@columns[key]</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var row in preview)
+                        {
+                            <tr><td>@row.Line</td><td class="@(row.Error != null ? "text-danger" : "")">@(row.Error ?? "Pronta")</td>
+                                @foreach (var key in keys) { <td>@row.Values.GetValueOrDefault(key)</td> }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (count > 0)
+            {
+                <form method="post" action="/azioni/registro" class="d-flex flex-wrap gap-3 align-items-center">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="token" value="@FileId" />
+                    <label><input type="checkbox" name="confirm" required value="yes" /> Confermo le righe pronte in anteprima</label>
+                    <button class="btn btn-primary" name="action" value="confirm">Importa @count schede</button>
+                </form>
+            }
+        </section>
+    }
+}
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "file")] public Guid? FileId { get; set; }
+    private ImportSession? session;
+    private Dictionary<string, string> columns = [];
+    protected override async Task OnInitializedAsync()
+    {
+        if (FileId is Guid id) session = Cache.Get<ImportSession>((Http.User.Actor(), id));
+        if (session != null) columns = ManageRegistry.Columns(await Store.SettingsAsync());
+    }
+}

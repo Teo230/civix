@@ -2,8 +2,7 @@
 @attribute [Authorize(Policy = "admin")]
 
 <PageTitle>Identità visiva · Civix</PageTitle>
-<div class="subheader">Associazione</div>
-<h1>Identità visiva</h1>
+<DeskHeading Title="Identità visiva" Description="Personalizza il nome, l’intestazione e le immagini dell’associazione." />
 <form class="card sheet settings-page" method="post" action="/azioni/identita" enctype="multipart/form-data">
     <AntiforgeryToken />
     @if (Result == "ok") { <p role="status" class="alert alert-success">Modifiche salvate.</p> }
@@ -14,6 +13,6 @@
 </form>
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     [SupplyParameterFromQuery(Name = "esito")] public string? Result { get; set; }
 }

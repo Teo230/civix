@@ -1,6 +1,6 @@
-namespace Civix.Application.Features.Associations.Commands;
+namespace Civix.Application.Features.Companies.Commands;
 
-public sealed class UpdateIdentity(IAssociationStore store)
+public sealed class UpdateIdentity(ICompanyStore store)
 {
     public Task HandleAsync(Branding brand)
     {

@@ -1,21 +1,14 @@
-using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 
 namespace Civix.Application.Features.Access;
-
-public sealed record Member(Guid Id, string Name, string Team, Guid? AccountId, string? Email, bool Disabled,
-    bool Activated, bool Linked, Guid[] Roles);
-public sealed record AuthenticationSettings(int MinimumLength, int SessionMinutes,
-    string? Authority, string? ClientId);
-public sealed record Provider(string Authority, string ClientId, string Secret);
-public sealed record Contact(Guid Id, string Name, string Team, string? Phone, bool Editable);
-public sealed record PersonalData(string Email, string[] Roles, string? Name, string? Team, string? Phone, string? DisplayName);
-public sealed record UserProfile(PersonalData Data, bool CanEditPhone);
 
 public interface IAccessStore
 {
     Task<Member[]> MembersAsync();
+    Task LinkAdministratorAsync(Guid actor, Guid member);
     Task<AuthenticationSettings> AuthenticationAsync();
-    Task RegisterAsync(string name, string team);
+    Task RegisterAsync(Guid actor, string name, string team);
     Task<string> InviteAsync(Guid member, string email, Guid[] roles);
     Task<string> ResetAsync(Guid account);
     Task<string> RecoverAsync(string email);
@@ -25,7 +18,6 @@ public interface IAccessStore
     Task SettingsAsync(int minimumLength, int sessionMinutes);
     Task ConfigureProviderAsync(Provider? provider);
     Task<Provider?> ProviderAsync();
-    Task<bool> CanExportAsync(Guid actor);
     Task<Contact[]> ContactsAsync(Guid actor);
     Task<bool> UpdatePhoneAsync(Guid actor, Guid member, string phone);
     Task<UserProfile> ProfileAsync(Guid actor);

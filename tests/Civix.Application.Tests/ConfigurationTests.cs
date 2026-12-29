@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Civix.Application.Common.Interfaces;
-using Civix.Application.Features.Associations;
-using Civix.Application.Features.Associations.Commands;
+using Civix.Application.Features.Companies;
+using Civix.Application.Features.Companies.Commands;
 using Civix.Domain.Entities;
 using Xunit;
 
@@ -16,7 +16,7 @@ public sealed class ConfigurationTests
     [Fact]
     public async Task ServerInitializationCannotReplaceTheFirstAdministrator()
     {
-        var command = new ConfigureAssociation(store, audit);
+        var command = new ConfigureCompany(store, audit);
         store.CanCommit = true;
         Assert.Equal(SetupResult.Created, await command.InitializeAsync("first@example.test", "Example-12345", Brand));
         store.Configured = true;
@@ -33,7 +33,7 @@ public sealed class ConfigurationTests
     {
         store.Configured = exists;
         store.CanCommit = commit;
-        var result = await new ConfigureAssociation(store, audit)
+        var result = await new ConfigureCompany(store, audit)
             .HandleAsync(code, "  Admin@Example.test ", "Example-12345", Brand);
         Assert.Equal(expected, result);
         Assert.Equal(expected == SetupResult.Created, audit.Completed);
@@ -85,7 +85,7 @@ public sealed class ConfigurationTests
         public void Complete() => Completed = true;
     }
 
-    private sealed class Store : IAssociationStore
+    private sealed class Store : ICompanyStore
     {
         public bool Configured { get; set; }
         public bool CanCommit { get; set; }

@@ -1,4 +1,4 @@
-@inject IAssociationQueries Queries
+@inject ICompanyQueries Queries
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -7,9 +7,9 @@
     <base href="/" />
     <ResourcePreloader />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="@(association?.IconId is Guid icon ? $"/immagini/{icon}" : "/civix-192.png")" />
+    <link rel="icon" href="@(Company?.IconId is Guid icon ? $"/immagini/{icon}" : "/civix-192.png")" />
     <link rel="apple-touch-icon" href="/civix-192.png" />
-    <meta name="theme-color" content="@(association?.Color ?? "#1557a0")" />
+    <meta name="theme-color" content="@(Company?.Color ?? "#1557a0")" />
     <script src="@Assets["civix.js"]"></script>
     <link rel="stylesheet" href="@Assets["_content/Civix.UI/tabler.min.css"]" />
     <link rel="stylesheet" href="@Assets["_content/Civix.UI/outlined.css"]" />
@@ -18,11 +18,11 @@
     <ImportMap />
     <HeadOutlet />
 </head>
-<body data-enhance-nav="false" style="--brand: @(association?.Color ?? "#1557a0")">
+<body data-enhance-nav="false" style="@(Company is { Color: not "#1557a0" } ? $"--action-color: color-mix(in srgb, {Company.Color} 72%, #081942)" : null)">
     <div id="offline" role="alert" hidden>Connessione assente. Riconnettiti per usare Civix.</div>
     @if (loaded)
     {
-        <CascadingValue Value="association" IsFixed="true">
+        <CascadingValue Value="Company" IsFixed="true">
             <Routes />
         </CascadingValue>
     }
@@ -32,11 +32,11 @@
 </html>
 
 @code {
-    private AssociationView? association;
+    private CompanyView? Company;
     private bool loaded;
     protected override async Task OnInitializedAsync()
     {
-        association = await Queries.GetIdentityAsync();
+        Company = await Queries.GetIdentityAsync();
         loaded = true;
     }
 }

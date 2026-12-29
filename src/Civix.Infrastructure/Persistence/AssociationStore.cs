@@ -1,4 +1,4 @@
-using Civix.Application.Features.Associations;
+using Civix.Application.Features.Companies;
 using Civix.Domain.Entities;
 using Civix.Infrastructure.Operations;
 using Microsoft.AspNetCore.Identity;
@@ -7,10 +7,13 @@ using Npgsql;
 
 namespace Civix.Infrastructure.Persistence;
 
-internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPasswordHasher<Account> hasher,
-    ServiceLog log) : IAssociationStore
+internal sealed class CompaniesStore(
+    CivixDb db,
+    AttachmentStore files,
+    IPasswordHasher<Account> hasher,
+    ServiceLog log) : ICompanyStore
 {
-    public Task<bool> IsConfiguredAsync() => db.Associations.AnyAsync();
+    public Task<bool> IsConfiguredAsync() => db.Companies.AnyAsync();
 
     public async Task<bool> TryCreateAsync(Snapshot snapshot, string email, string password)
     {
@@ -20,12 +23,12 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         admin.PasswordHash = hasher.HashPassword(admin, password);
         db.Accounts.Add(admin);
         db.Schedules.Add(snapshot.Schedule);
-        var association = new Association { Name = "" };
-        db.Associations.Add(association);
+        var Company = new Company { Name = "" };
+        db.Companies.Add(Company);
         // All rows, including the singleton key, commit in one SaveChanges transaction.
         try
         {
-            await SaveAsync(association, snapshot.Brand);
+            await SaveAsync(Company, snapshot.Brand);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
         {
@@ -37,7 +40,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
 
     public async Task UpdateIdentityAsync(Branding brand)
     {
-        await SaveAsync(await db.Associations.SingleAsync(), brand);
+        await SaveAsync(await db.Companies.SingleAsync(), brand);
         log.Write("Identità associativa aggiornata");
     }
 
@@ -98,13 +101,13 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
 
     public async Task RestoreAsync(Snapshot snapshot)
     {
-        var association = await db.Associations.SingleAsync();
+        var Company = await db.Companies.SingleAsync();
         var schedule = await db.Schedules.SingleAsync();
         db.Entry(schedule).CurrentValues.SetValues(snapshot.Schedule);
         // Persist roles, schedule and branding together. Accounts are never imported or replaced.
         try
         {
-            await SaveAsync(association, snapshot.Brand, snapshot.Roles);
+            await SaveAsync(Company, snapshot.Brand, snapshot.Roles);
         }
         catch (DbUpdateException ex)
         {
@@ -113,11 +116,11 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
         log.Write("Configurazione ripristinata dall’amministratore");
     }
 
-    private async Task SaveAsync(Association association, Branding brand, string[]? restoredRoles = null)
+    private async Task SaveAsync(Company Company, Branding brand, string[]? restoredRoles = null)
     {
-        association.Name = brand.Name.Trim();
-        association.Heading = brand.Heading.Trim();
-        association.Color = brand.Color;
+        Company.Name = brand.Name.Trim();
+        Company.Heading = brand.Heading.Trim();
+        Company.Color = brand.Color;
         var added = new List<Guid>();
         var replaced = new List<Guid>();
         async Task<Guid?> ReplaceAsync(string name, Guid? previous, byte[]? data)
@@ -141,8 +144,8 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
 
         try
         {
-            association.LogoId = await ReplaceAsync("logo.png", association.LogoId, brand.Logo);
-            association.IconId = await ReplaceAsync("favicon.png", association.IconId, brand.Icon);
+            Company.LogoId = await ReplaceAsync("logo.png", Company.LogoId, brand.Logo);
+            Company.IconId = await ReplaceAsync("favicon.png", Company.IconId, brand.Icon);
             if (restoredRoles is null)
             {
                 await db.SaveChangesAsync();
@@ -162,7 +165,7 @@ internal sealed class AssociationStore(CivixDb db, AttachmentStore files, IPassw
 
     public async Task<Snapshot> ExportAsync()
     {
-        var current = await db.Associations.SingleAsync();
+        var current = await db.Companies.SingleAsync();
         async Task<byte[]?> ReadAsync(Guid? id) => id is null ? null :
             await files.ReadAsync(await db.Attachments.SingleAsync(f => f.Id == id));
         return new Snapshot(1, new Branding(current.Name, current.Heading, current.Color,

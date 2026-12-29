@@ -1,8 +1,8 @@
 using Civix.Domain.Entities;
 
-namespace Civix.Application.Features.Associations.Commands;
+namespace Civix.Application.Features.Companies.Commands;
 
-public sealed class UpdateRoles(IAssociationStore store)
+public sealed class UpdateRoles(ICompanyStore store)
 {
     public Task SaveAsync(Guid? id, string name)
     {

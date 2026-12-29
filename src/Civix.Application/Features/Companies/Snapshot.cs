@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Civix.Domain.Entities;
 
-namespace Civix.Application.Features.Associations;
+namespace Civix.Application.Features.Companies;
 
 public sealed record Snapshot(int Version, Branding Brand, string[] Roles, Schedule Schedule)
 {

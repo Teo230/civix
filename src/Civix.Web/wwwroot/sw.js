@@ -1,4 +1,4 @@
-// Always use the network. Never store association pages, files or credentials offline.
+// Always use the network. Never store Company pages, files or credentials offline.
 self.addEventListener('fetch', event => {
     if (event.request.method === 'GET' && event.request.mode === 'navigate') {
         event.respondWith(fetch(event.request).catch(() => new Response(

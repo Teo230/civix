@@ -1,0 +1,17 @@
+<header class="desk-heading">
+    <div class="desk-identity">
+        @if (Avatar != null) { <DeskAvatar Name="@Avatar" /> }
+        <div>
+            <h1>@Title</h1>
+            @if (!string.IsNullOrEmpty(Description)) { <p>@Description</p> }
+        </div>
+    </div>
+    @ChildContent
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Avatar { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

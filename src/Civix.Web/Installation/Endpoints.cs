@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Civix.Application.Common.Interfaces;
-using Civix.Application.Features.Associations;
-using Civix.Application.Features.Associations.Commands;
+using Civix.Application.Features.Companies;
+using Civix.Application.Features.Companies.Commands;
 using Civix.Web.Extensions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -20,6 +20,7 @@ public static class Endpoints
             return await next(context);
         });
         forms.MapAccess();
+        forms.MapRegistry();
         forms.MapPost("/configura", ConfigureAsync).RequireRateLimiting("access");
         forms.MapPost("/accedi", LoginAsync).RequireRateLimiting("access");
         forms.MapPost("/esci", async (HttpContext http) =>
@@ -79,11 +80,11 @@ public static class Endpoints
             }
         }).RequireAuthorization("admin");
 
-        app.MapGet("/configurazione.json", async (IAssociationStore store) =>
+        app.MapGet("/configurazione.json", async (ICompanyStore store) =>
             Results.File(JsonSerializer.SerializeToUtf8Bytes(await store.ExportAsync()),
-                "application/json", "civix-0.3.0.json")).RequireAuthorization("admin");
+                "application/json", "civix-0.4.0.json")).RequireAuthorization("admin");
 
-        app.MapGet("/immagini/{id:guid}", async (Guid id, IAssociationQueries queries) =>
+        app.MapGet("/immagini/{id:guid}", async (Guid id, ICompanyQueries queries) =>
         {
             var file = await queries.GetImageAsync(id);
             if (file is null) return Results.NotFound();
@@ -91,7 +92,7 @@ public static class Endpoints
         });
     }
 
-    private static async Task<IResult> ConfigureAsync(HttpRequest request, ConfigureAssociation command)
+    private static async Task<IResult> ConfigureAsync(HttpRequest request, ConfigureCompany command)
     {
         var form = await request.ReadFormAsync();
         try
@@ -125,7 +126,7 @@ public static class Endpoints
         new(form["name"].ToString(), form["heading"].ToString(), form["color"].ToString(),
             await UploadAsync(form, "logo", Branding.ImageLimit), await UploadAsync(form, "icon", Branding.ImageLimit));
 
-    private static async Task<byte[]?> UploadAsync(IFormCollection form, string name, int limit)
+    internal static async Task<byte[]?> UploadAsync(IFormCollection form, string name, int limit)
     {
         if (form.Files.GetFile(name) is not { } file) return null;
         if (file.Length > limit) throw new InvalidDataException();

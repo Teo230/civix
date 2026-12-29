@@ -1,46 +1,33 @@
-<div class="access">
-    <div class="intro">
-        <div class="eyebrow">Civix / Primo avvio</div>
-        <h1>Configura <br />Civix</h1>
-        <p>Prepara lo spazio di lavoro della tua associazione di Protezione Civile.</p>
-        <ol id="steps">
-            <li aria-current="step">Installazione</li>
-            <li>Amministratore</li>
-            <li>Associazione</li>
-            <li>Personalizzazione</li>
-        </ol>
+<form class="sheet" method="post" action="/azioni/configura" enctype="multipart/form-data" id="wizard">
+    <AntiforgeryToken />
+    @if (Result == "codice") { <p role="alert" class="alert alert-danger">Codice di installazione errato.</p> }
+    @if (Result == "errore") { <p role="alert" class="alert alert-danger">Configurazione non valida. Controlla i dati e il formato delle immagini.</p> }
+    <fieldset>
+        <legend>Verifica installazione</legend>
+        <label>Codice di installazione<input class="form-control" name="token" type="password" autocomplete="off" required /></label>
+        <p class="form-hint">Copia il codice dal registro di audit <code>audit/setup.log</code> nella cartella degli allegati sul server. Dopo la configurazione il codice scade.</p>
+    </fieldset>
+    <fieldset hidden>
+        <legend>Primo amministratore</legend>
+        <p>Queste credenziali ti permetteranno di gestire l’installazione.</p>
+        <label>Email<input class="form-control" type="email" name="email" autocomplete="username" maxlength="254" required /></label>
+        <label>Password (12–128 caratteri)<input class="form-control" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
+    </fieldset>
+    <fieldset hidden>
+        <legend>La tua associazione</legend>
+        <label>Denominazione<input class="form-control" name="name" maxlength="100" required /></label>
+    </fieldset>
+    <fieldset hidden>
+        <legend>Personalizzazione</legend>
+        <p>Puoi completare questo passaggio anche dopo l’accesso.</p>
+        <BrandFields />
+    </fieldset>
+    <div class="d-flex gap-2 mt-4">
+        <button type="button" class="btn" id="back" hidden>Indietro</button>
+        <button type="button" class="btn btn-primary ms-auto" id="next">Continua <CivixIcon Name="arrow_forward" /></button>
+        <button type="submit" class="btn btn-primary ms-auto" hidden>Completa configurazione</button>
     </div>
-    <form class="sheet" method="post" action="/azioni/configura" enctype="multipart/form-data" id="wizard">
-        <AntiforgeryToken />
-        @if (Result == "codice") { <p role="alert" class="alert alert-danger">Codice di installazione errato.</p> }
-        @if (Result == "errore") { <p role="alert" class="alert alert-danger">Configurazione non valida. Controlla i dati e il formato delle immagini.</p> }
-        <fieldset>
-            <legend>Verifica installazione</legend>
-            <label>Codice di installazione<input class="form-control" name="token" type="password" autocomplete="off" required /></label>
-            <p class="form-hint">Copia il codice dal registro di audit <code>audit/setup.log</code> nella cartella degli allegati sul server. Dopo la configurazione il codice scade.</p>
-        </fieldset>
-        <fieldset hidden>
-            <legend>Primo amministratore</legend>
-            <p>Queste credenziali ti permetteranno di gestire l’installazione.</p>
-            <label>Email<input class="form-control" type="email" name="email" autocomplete="username" maxlength="254" required /></label>
-            <label>Password (12–128 caratteri)<input class="form-control" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
-        </fieldset>
-        <fieldset hidden>
-            <legend>La tua associazione</legend>
-            <label>Denominazione<input class="form-control" name="name" maxlength="100" required /></label>
-        </fieldset>
-        <fieldset hidden>
-            <legend>Personalizzazione</legend>
-            <p>Puoi completare questo passaggio anche dopo l’accesso.</p>
-            <BrandFields />
-        </fieldset>
-        <div class="d-flex gap-2 mt-4">
-            <button type="button" class="btn" id="back" hidden>Indietro</button>
-            <button type="button" class="btn btn-primary ms-auto" id="next">Continua <CivixIcon Name="arrow_forward" /></button>
-            <button type="submit" class="btn btn-primary ms-auto" hidden>Completa configurazione</button>
-        </div>
-    </form>
-</div>
+</form>
 
 @code {
     [Parameter] public string? Result { get; set; }

@@ -1,6 +1,6 @@
-namespace Civix.Application.Features.Associations.Commands;
+namespace Civix.Application.Features.Companies.Commands;
 
-public sealed class RestoreConfiguration(IAssociationStore store)
+public sealed class RestoreConfiguration(ICompanyStore store)
 {
     public async Task HandleAsync(byte[] archive)
     {

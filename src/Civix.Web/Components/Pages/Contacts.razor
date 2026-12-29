@@ -1,58 +1,68 @@
-@page "/rubrica"
-@attribute [Authorize]
+@using Civix.Domain.Entities.Access
 @inject IAccessStore Store
+@inject IRegistryStore Registry
 
-<PageTitle>Rubrica · Civix</PageTitle>
-<div class="subheader">Area di lavoro</div>
-<h1>Rubrica</h1>
-@if (Saved) { <p class="alert alert-success" role="status">Recapito salvato.</p> }
-@if (export)
-{
-    <form method="post" action="/azioni/esporta" class="card card-body mb-3">
-        <AntiforgeryToken />
-        <h2>Esporta volontari</h2>
-        <p>Seleziona i campi da includere senza oscuramento.</p>
-        <div class="d-flex gap-3 flex-wrap align-items-center">
-            @foreach (var field in new[] { "nome", "squadra", "telefono", "email" })
-            {
-                <label><input type="checkbox" name="field" value="@field" /> @field</label>
-            }
-            <button class="btn">Esporta JSON</button>
-        </div>
-    </form>
-}
-<section class="card card-body">
-    <h2>Recapiti autorizzati</h2>
-    @if (contacts.Length == 0) { <p>Nessun recapito disponibile.</p> }
-    @foreach (var contact in contacts)
-    {
-        <div class="border-top py-3">
-            <strong>@contact.Name</strong> @contact.Team
-            @if (contact.Editable)
-            {
-                <form method="post" action="/azioni/telefono" class="d-flex flex-wrap gap-2 align-items-end">
-                    <AntiforgeryToken />
-                    <input type="hidden" name="member" value="@contact.Id" />
-                    <label>Telefono<input type="tel" class="form-control" name="phone" maxlength="40" value="@contact.Phone" /></label>
-                    <button class="btn">Salva recapito</button>
-                </form>
-            }
-            else
-            {
-                <p>@(contact.Phone ?? "Telefono non inserito")</p>
-            }
-        </div>
-    }
+<PageTitle>Volontari · Civix</PageTitle>
+<DeskHeading Title="Volontari" Description="Consulta i recapiti disponibili per i tuoi ruoli." />
+@if (Saved) { <p class="alert alert-success" role="status">Operazione registrata. Le modifiche al proprio telefono richiedono l’approvazione della segreteria.</p> }
+<section class="card records-panel" data-directory>
+    <div class="records-heading">
+        <h2>Recapiti autorizzati</h2>
+        <span aria-live="polite"><span data-count>@contacts.Length</span> di @contacts.Length schede</span>
+    </div>
+    <div class="records-toolbar">
+        <label>Cerca volontari<input type="search" class="form-control" placeholder="Cerca per nome o squadra…" /></label>
+@*         <label>Squadra
+            <select class="form-select">
+                <option value="">Tutte le squadre</option>
+                @foreach (var team in contacts.Select(c => c.Team).Where(t => t != "").Distinct().Order()) { <option>@team</option> }
+            </select>
+        </label> *@
+        <button type="button" class="btn" hidden>Azzera filtri</button>
+    </div>
+    <div class="records-scroll">
+        <table class="records-table">
+            <thead><tr><th>Nome e cognome</th><th>Telefono</th></tr></thead>
+            <tbody>
+                @foreach (var contact in contacts)
+                {
+                    <tr>
+                        <td>
+                            <strong>@contact.Name</strong>
+                            @foreach (var (label, value) in contact.Fields)
+                            {
+                                <small>@label · @value</small>
+                            }
+                        </td>
+                        @* <td>@contact.Team</td> *@
+                        <td>
+                            @if (contact.Editable)
+                            {
+                                <form method="post" action="/azioni/telefono" class="contact-edit">
+                                    <AntiforgeryToken />
+                                    <input type="hidden" name="member" value="@contact.Id" />
+                                    <input type="tel" class="form-control" aria-label="Telefono di @contact.Name" name="phone" maxlength="40" value="@contact.Phone" />
+                                    <button class="btn">Salva recapito</button>
+                                </form>
+                            }
+                            else { @(contact.Phone ?? "Telefono non inserito") }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p data-empty hidden="@(contacts.Length > 0)">Nessun recapito disponibile.</p>
+    </div>
 </section>
-
+<RegistryExports Columns="columns" />
 @code {
     [CascadingParameter] private HttpContext Http { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "salvato")] public bool Saved { get; set; }
     private Contact[] contacts = [];
-    private bool export;
+    private Dictionary<string, string> columns = [];
     protected override async Task OnInitializedAsync()
     {
         contacts = await Store.ContactsAsync(Http.User.Actor());
-        export = await Store.CanExportAsync(Http.User.Actor());
+        columns = await Registry.ExportColumnsAsync(Http.User.Actor());
     }
 }

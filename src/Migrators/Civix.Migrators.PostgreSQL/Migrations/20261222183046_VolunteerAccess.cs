@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -34,32 +34,32 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
             migrationBuilder.AddColumn<string>(
                 name: "Authority",
-                table: "Associations",
+                table: "Companies",
                 type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "ClientId",
-                table: "Associations",
+                table: "Companies",
                 type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<int>(
                 name: "MinimumLength",
-                table: "Associations",
+                table: "Companies",
                 type: "integer",
                 nullable: false,
                 defaultValue: 12);
 
             migrationBuilder.AddColumn<string>(
                 name: "ProtectedSecret",
-                table: "Associations",
+                table: "Companies",
                 type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<int>(
                 name: "SessionMinutes",
-                table: "Associations",
+                table: "Companies",
                 type: "integer",
                 nullable: false,
                 defaultValue: 240);
@@ -210,23 +210,23 @@ namespace Civix.Migrators.PostgreSQL.Migrations
 
             migrationBuilder.DropColumn(
                 name: "Authority",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "ClientId",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "MinimumLength",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "ProtectedSecret",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "SessionMinutes",
-                table: "Associations");
+                table: "Companies");
 
             migrationBuilder.DropColumn(
                 name: "CodeHash",

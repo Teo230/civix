@@ -1,0 +1,25 @@
+@if (Columns.Count > 0)
+{
+    <div class="d-flex gap-2 flex-wrap mt-3">
+        <ActionDialog Label="Esporta CSV o Excel">
+            <RegistryExport Columns="Columns" />
+        </ActionDialog>
+        <ActionDialog Label="Esporta JSON">
+            <form method="post" action="/azioni/esporta" class="card-body">
+                <AntiforgeryToken />
+                <p>Seleziona i campi da includere senza oscuramento.</p>
+                <div class="d-flex gap-3 flex-wrap align-items-center">
+                    @foreach (var field in new[] { "nome", "squadra", "telefono", "email" }.Where(f => f != "telefono" || Columns.ContainsKey(f)))
+                    {
+                        <label><input type="checkbox" name="field" value="@field" /> @field</label>
+                    }
+                    <button class="btn">Esporta JSON</button>
+                </div>
+            </form>
+        </ActionDialog>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Columns { get; set; } = default!;
+}

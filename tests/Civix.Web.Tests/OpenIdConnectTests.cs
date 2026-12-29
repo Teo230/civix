@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using Civix.Application.Common.Interfaces;
 using Civix.Application.Features.Access;
 using Civix.Domain.Entities;
+using Civix.Domain.Entities.Access;
 using Civix.Web.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;

@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Civix.Application.Features.Access;
-using Civix.Domain.Entities;
+using Civix.Application.Features.Registry;
+using Civix.Domain.Entities.Access;
+using Civix.Domain.Enumerations;
 using Civix.Web.Extensions;
 
 namespace Civix.Web.Installation;
@@ -43,14 +45,27 @@ internal static class AccessEndpoints
             try
             {
                 return await command.PhoneAsync(http.User.Actor(), id, form["phone"].ToString())
-                    ? Results.Redirect("/rubrica?salvato=true") : Results.StatusCode(403);
+                    ? Results.Redirect("/anagrafica?salvato=true") : Results.StatusCode(403);
             }
             catch (InvalidDataException) { return Results.BadRequest(); }
         }).RequireAuthorization();
 
-        forms.MapGet("/personale.json", async (ClaimsPrincipal user, IAccessStore store) =>
-            Results.File(JsonSerializer.SerializeToUtf8Bytes((await store.ProfileAsync(user.Actor())).Data),
-                "application/json", "dati-personali.json")).RequireAuthorization();
+        forms.MapGet("/personale.json", async (ClaimsPrincipal user, IAccessStore store, IRegistryStore registry) =>
+        {
+            var data = (await store.ProfileAsync(user.Actor())).Data;
+            var record = await registry.PersonalAsync(user.Actor());
+            return Results.File(JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                data.Email,
+                data.Roles,
+                data.Name,
+                data.Phone,
+                data.DisplayName,
+                record?.Person.Number,
+                record?.Person.Membership,
+                Fields = record?.Fields.ToDictionary(f => f.Label, f => record.Values.GetValueOrDefault(f.Key))
+            }), "application/json", "dati-personali.json");
+        }).RequireAuthorization();
 
         forms.MapPost("/esporta", async (HttpContext http, ManageAccess command) =>
         {
@@ -84,8 +99,11 @@ internal static class AccessEndpoints
         {
             switch (action)
             {
+                case "link-self":
+                    await store.LinkAdministratorAsync(http.User.Actor(), Id());
+                    break;
                 case "register":
-                    await command.RegisterAsync(Value("name"), Value("team"));
+                    await command.RegisterAsync(http.User.Actor(), Value("name"), Value("team"));
                     break;
                 case "invite":
                     return ShowCode(await command.InviteAsync(Id(), Value("email"), Roles()));

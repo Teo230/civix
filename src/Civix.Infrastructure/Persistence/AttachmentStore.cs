@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Civix.Application.Features.Associations;
+using Civix.Application.Features.Companies;
 using Civix.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;

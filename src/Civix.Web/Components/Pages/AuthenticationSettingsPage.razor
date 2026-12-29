@@ -1,10 +1,10 @@
 @page "/autenticazione"
+@using Civix.Domain.Entities.Access
 @attribute [Authorize(Policy = "admin")]
 @inject IAccessStore Store
 
 <PageTitle>Autenticazione · Civix</PageTitle>
-<div class="subheader">Sistema</div>
-<h1>Autenticazione</h1>
+<DeskHeading Title="Autenticazione" Description="Configura password, sessioni e accesso tramite OpenID Connect." />
 @if (Result == "ok") { <p class="alert alert-success" role="status">Modifiche salvate.</p> }
 @if (Result == "errore") { <p class="alert alert-danger" role="alert">Controlla i limiti dei criteri o i dati del provider.</p> }
 @if (settings != null)

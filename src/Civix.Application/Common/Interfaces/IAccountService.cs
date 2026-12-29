@@ -1,6 +1,6 @@
-namespace Civix.Application.Common.Interfaces;
+using Civix.Domain.Entities;
 
-public sealed record SignedInAccount(Guid Id, string Email, string[] Roles, Guid Stamp, int Minutes, string? DisplayName = null);
+namespace Civix.Application.Common.Interfaces;
 
 public interface IAccountService
 {

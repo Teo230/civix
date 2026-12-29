@@ -45,7 +45,7 @@ public sealed class SetupAudit(AttachmentStore files, ServiceLog log) : ISetupAu
     public void Complete()
     {
         token = null;
-        // The committed association also blocks replay if the process stops before redaction.
+        // The committed Company also blocks replay if the process stops before redaction.
         try
         {
             var redacted = Regex.Replace(File.Exists(path) ? File.ReadAllText(path) : "", @"token=[A-F0-9]{64}", "token=[redacted]");

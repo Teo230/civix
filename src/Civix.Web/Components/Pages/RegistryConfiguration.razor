@@ -1,0 +1,97 @@
+@page "/anagrafica/record-card"
+@attribute [Authorize(Policy = "admin")]
+@inject IRegistryStore Store
+
+<RegistryHeader Title="Configura scheda" Description="Configura la scheda anagrafica dei volontari." />
+@if (settings == null) return;
+
+<form method="post" action="/azioni/registro" class="card card-body mb-3">
+    <AntiforgeryToken />
+    <h2>Stati associativi</h2>
+    <div class="state-tables mb-4">
+        <ConfigRows Title="" Name="memberships" Values="settings.Memberships" Ordered="true" AddLabel="Aggiungi stato associativo" />
+    </div>
+
+    <h2>Codice identificativo</h2>
+    <div class="registry-grid">
+        <label>Prefisso matricola<input class="form-control" name="prefix" maxlength="20" value="@settings.Prefix" /></label>
+        <label>Cifre minime<input class="form-control" type="number" min="1" max="10" name="digits" value="@settings.Digits" required /></label>
+        <label>Titolo tessera<input class="form-control" name="card" maxlength="80" value="@settings.CardTitle" required /></label>
+        <div><button name="action" value="settings" class="btn btn-primary">Salva impostazioni</button></div>
+    </div>
+</form>
+<section class="card card-body">
+    <h2>Campi della scheda</h2>
+    <p>La segreteria è gestita dagli amministratori. La visibilità personale comprende la segreteria e il titolare. Nell’elenco volontari valgono anche i permessi del ruolo.</p>
+    <form method="post" action="/azioni/registro" class="registry-grid mb-4">
+        <AntiforgeryToken />
+        <label>Sezione<input class="form-control" name="section" required maxlength="60" /></label>
+        <label>Etichetta<input class="form-control" name="label" required maxlength="60" /></label>
+        <label>
+            Tipo
+            <select name="kind" class="form-select">
+                @for (var i = 0; i < kinds.Length; i++)
+                {
+                    <option value="@i">@kinds[i]</option>
+                }
+            </select>
+        </label>
+        @Permissions(new("", "", ""))
+        <fieldset data-options hidden disabled>
+            <ConfigRows Title="Opzioni" Name="options" AddLabel="Aggiungi opzione" />
+        </fieldset>
+        <div><button class="btn btn-primary" name="action" value="field">Aggiungi campo</button></div>
+    </form>
+    <div class="table-responsive">
+        <table class="records-table field-table">
+            <thead><tr><th>Etichetta</th><th>Sezione</th><th>Tipo</th><th>Visibilità</th><th>Obbligatorio</th><th>Azioni</th></tr></thead>
+            <tbody>
+                @foreach (var field in settings.Fields)
+                {
+                    var form = $"field-{field.Key}";
+                    <tr>
+                        <td><strong>@field.Label</strong></td>
+                        <td>@field.Section</td>
+                        <td>@kinds[(int)field.Kind]</td>
+                        <td>
+                            <select form="@form" name="audience" aria-label="Visibilità di @field.Label" class="form-select">
+                                @for (var i = 0; i < audiences.Length; i++)
+                                {
+                                    <option value="@i" selected="@(i == (int)field.Audience)">@audiences[i]</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input form="@form" aria-label="@field.Label obbligatorio" type="checkbox" name="required" value="yes" checked="@field.Required" /></td>
+                        <td>
+                            <form id="@form" method="post" action="/azioni/registro">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="key" value="@field.Key" />
+                                <input type="hidden" name="kind" value="@((int)field.Kind)" />
+                                <button class="btn" name="action" value="field">Salva campo</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    private RegistrySettings? settings;
+    private readonly string[] kinds = ["Testo", "Numero", "Data", "Sì/no", "Scelta singola", "Scelta multipla"];
+    private readonly string[] audiences = ["Segreteria", "Personale", "Volontari"];
+    private RenderFragment Permissions(RegistryField field) => @<text>
+        <label>
+            Visibilità
+            <select name="audience" class="form-select">
+                @for (var i = 0; i < audiences.Length; i++)
+                {
+                    <option value="@i" selected="@(i == (int)field.Audience)">@audiences[i]</option>
+                }
+            </select>
+        </label>
+        <label><input type="checkbox" name="required" value="yes" checked="@field.Required" /> Obbligatorio</label>
+    </text>;
+    protected override async Task OnInitializedAsync() => settings = await Store.SettingsAsync();
+}

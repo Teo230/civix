@@ -1,0 +1,89 @@
+@page "/anagrafica/nuova"
+@page "/anagrafica/{Id:guid}"
+@attribute [Authorize(Policy = "admin")]
+@inject IRegistryStore Store
+
+<RegistryHeader Title="@(record?.Person.Name ?? "Nuova scheda")" Avatar="@record?.Person.Name"
+                Description="@(record?.Person.Membership ?? "Inserisci i dati del volontario e scegli gli stati iniziali.")">
+    @if (record != null)
+    {
+        <span class="record-status @(record.Person.Membership == "Operativo" ? "positive" : "")">@record.Person.Membership</span>
+    }
+</RegistryHeader>
+@if (settings != null && (Id == null || record != null))
+{
+    var p = record?.Person;
+    @if (p != null)
+    {
+        <section class="desk-metrics mb-4" aria-label="Riepilogo volontario">
+            <DeskMetric Label="Matricola" Value="@p.Number" />
+            <DeskMetric Label="Stato associativo" Value="@p.Membership" />
+        </section>
+    }
+    @if (record?.Proposal is { } changes)
+    {
+        var labels = ManageRegistry.Columns(settings);
+        <section class="card card-body mb-3">
+            <h2>Richiesta da esaminare</h2>
+            @foreach (var (key, value) in changes)
+            {
+                <p class="text-break"><strong>@labels[key]</strong> · @record.Values.GetValueOrDefault(key, "") → @(value == "" ? "Da rimuovere" : value)</p>
+            }
+            <form method="post" action="/azioni/registro" class="d-flex gap-2">
+                <AntiforgeryToken />
+                <input type="hidden" name="id" value="@Id" />
+                <input type="hidden" name="revision" value="@record.Revision" />
+                <button class="btn btn-primary" name="action" value="approve">Approva</button>
+                <button class="btn btn-outline-danger" name="action" value="reject">Respingi</button>
+            </form>
+        </section>
+    }
+    @if (record != null)
+    {
+        <div class="profile-grid">
+            <section class="card card-body">
+                <h2>Anagrafica volontario</h2>
+                <dl class="profile-info">
+                    <dt>Nome</dt><dd>@record.Person.Name</dd>
+                    @foreach (var field in record.Fields)
+                    {
+                        var value = record.Values.GetValueOrDefault(field.Key);
+                        @if (!string.IsNullOrEmpty(value) || field.Key is "telefono" or "posta")
+                        {
+                            <dt>@field.Label</dt><dd>@(string.IsNullOrEmpty(value) ? "Non inserito" : field.Kind == FieldKind.Multiple ? value.Replace("|", ", ") : value)</dd>
+                        }
+                    }
+                </dl>
+                <a href="/azioni/tessera/@record.Person.Id" download>Scarica tessera PDF</a>
+            </section>
+            <section class="card card-body">
+                <h2>Storico</h2>
+                @foreach (var item in record.History)
+                {
+                    <div class="py-2 border-top text-break">@item.AtUtc.ToString("dd/MM/yyyy HH:mm") UTC · @item.Action · @item.Membership</div>
+                }
+            </section>
+        </div>
+        @if (record.Proposal == null)
+        {
+            <ActionDialog Label="Modifica anagrafica" ButtonClass="btn-primary mt-3 align-self-start" Title="@($"Modifica · {record.Person.Name}")">
+                <RegistryEditor Record="record" Settings="settings" />
+            </ActionDialog>
+        }
+    }
+    else
+    {
+        <section class="card"><RegistryEditor Settings="settings" /></section>
+    }
+}
+else if (settings != null) { <p>Scheda non trovata.</p> }
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private RecordView? record;
+    private RegistrySettings? settings;
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id is Guid id) record = await Store.RecordAsync(id);
+        settings = await Store.SettingsAsync();
+    }
+}

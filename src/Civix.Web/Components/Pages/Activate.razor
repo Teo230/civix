@@ -1,9 +1,9 @@
 @page "/attiva"
 
 <PageTitle>Imposta password · Civix</PageTitle>
-<form method="post" class="sheet card mx-auto" style="max-width: 34rem" action="/azioni/attiva">
+<form method="post" class="sheet" action="/azioni/attiva">
     <AntiforgeryToken />
-    <h1>Imposta password</h1>
+    <h2>Imposta password</h2>
     @if (Error) { <p class="alert alert-danger" role="alert">Codice non valido o scaduto, oppure password troppo corta.</p> }
     <label>Codice monouso<input class="form-control" name="code" autocomplete="one-time-code" required /></label>
     <label>Nuova password (da @Minimum a 128 caratteri)<input class="form-control" type="password" name="password" autocomplete="new-password" minlength="@Minimum" maxlength="128" required /></label>
@@ -12,7 +12,7 @@
 </form>
 
 @code {
-    [CascadingParameter] private AssociationView? Brand { get; set; }
+    [CascadingParameter] private CompanyView? Brand { get; set; }
     private int Minimum => Brand?.MinimumLength ?? 12;
     [SupplyParameterFromQuery(Name = "errore")] public bool Error { get; set; }
 }
