@@ -19,7 +19,6 @@ public static class AccessRulesExtensions
         // A broader read-only grant must never expand another role's export permission.
         return new(
             account.VolunteerId,
-            account.Volunteer?.Team,
             roles.Max(ReadFor),
             roles.Max(r => r.Name == Role.Admin ? AccessScope.Company : r.WriteScope),
             roles.Max(r => r.CanExport ? ReadFor(r) : AccessScope.None)

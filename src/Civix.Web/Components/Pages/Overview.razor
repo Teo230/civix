@@ -49,7 +49,10 @@
                     </li>
                 }
             </ul>
-            @if (attention.Length == 0) { <p>Nessuna scheda da esaminare.</p> }
+            @if (attention.Length == 0)
+            {
+                <p>Nessuna scheda da esaminare.</p>
+            }
         }
         else
         {
@@ -60,7 +63,10 @@
         @if (Admin)
         {
             <div class="records-heading"><h2>Prossime scadenze</h2><a href="/direttivo">Mandati ↗</a></div>
-            @if (terms.Length == 0) { <p>Nessun mandato in scadenza.</p> }
+            @if (terms.Length == 0)
+            {
+                <p>Nessun mandato in scadenza.</p>
+            }
             <ul>
                 @foreach (var term in terms)
                 {
@@ -75,11 +81,14 @@
         else
         {
             <div class="records-heading"><h2>Volontari</h2><a href="/anagrafica">Tutti ↗</a></div>
-            @if (contacts.Length == 0) { <p>Nessun recapito disponibile.</p> }
+            @if (contacts.Length == 0)
+            {
+                <p>Nessun recapito disponibile.</p>
+            }
             <ul>
                 @foreach (var contact in contacts.Take(3))
                 {
-                    <li><a href="/anagrafica">@contact.Name</a><p>@contact.Team</p></li>
+                    <li><a href="/anagrafica">@contact.Name</a></li>
                 }
             </ul>
         }
@@ -110,7 +119,7 @@
         if (Admin)
         {
             people = await Store.EntriesAsync();
-            attention = people.Where(p => p.Pending || p.Status == "Da verificare" || p.Membership == "Da verificare").ToArray();
+            attention = people.Where(p => p.Pending || p.Membership == "Da verificare").ToArray();
             terms = (await Store.StructureAsync()).Terms.Where(t => t.End >= DateOnly.FromDateTime(today))
                 .OrderBy(t => t.End).Take(3).ToArray();
         }

@@ -49,7 +49,7 @@ internal sealed partial class RegistryStore(IDbContextFactory<CivixDb> factory, 
         WriteAsync("Configurazione anagrafica aggiornata", async (db, Company) =>
         {
             var next = update(Settings(Company));
-            if (await db.Volunteers.AnyAsync(v => !next.Statuses.Contains(v.Status) || !next.Memberships.Contains(v.Membership)))
+            if (await db.Volunteers.AnyAsync(v => !next.Memberships.Contains(v.Membership)))
                 throw new InvalidDataException();
             Company.RegistryConfiguration = JsonSerializer.Serialize(next);
         });

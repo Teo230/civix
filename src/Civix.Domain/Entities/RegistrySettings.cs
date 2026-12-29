@@ -4,8 +4,7 @@ namespace Civix.Domain.Entities;
 
 public sealed record RegistrySettings
 {
-    public string[] Memberships { get; init; } = ["Socio", "Sospeso", "Ex socio", "Da verificare"];
-    public string[] Statuses { get; init; } = ["Operativo", "Non operativo", "Da verificare"];
+    public string[] Memberships { get; init; } = ["Da verificare", "In prova", "Operativo", "Non operativo", "Dismesso"];
     public string Prefix { get; init; } = "V-";
     public int Digits { get; init; } = 5;
     public string CardTitle { get; init; } = "Tessera volontario";
@@ -49,7 +48,7 @@ public sealed record RegistrySettings
         label = Text(label, 60);
         if (Fields.Length >= 50 || !Enum.IsDefined(kind) || !Enum.IsDefined(audience) ||
             Fields.Any(f => f.Label.Equals(label, StringComparison.OrdinalIgnoreCase)) ||
-            new[] { "Nome", "Squadra", "Matricola", "Stato associativo", "Stato operativo" }
+            new[] { "Nome", "Matricola", "Stato associativo", "Stato operativo" }
                 .Contains(label, StringComparer.OrdinalIgnoreCase)) throw new InvalidDataException();
         if (options.Any(o => o.Contains('|'))) throw new InvalidDataException();
         var field = new RegistryField(Guid.NewGuid().ToString("N"), Text(section, 60), label, kind, required,

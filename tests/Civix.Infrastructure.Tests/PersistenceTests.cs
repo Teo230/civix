@@ -18,7 +18,7 @@ public sealed class PersistenceTests
         using var provider = services.BuildServiceProvider();
         var writer = provider.GetRequiredService<ICardWriter>();
         var bytes = writer.Create("Gruppo", "Unità locale", "#1557a0", null, "Tessera",
-            new(Guid.NewGuid(), "V-00001", "Luca Rossi", "Nord", "Socio", "Operativo", false));
+            new(Guid.NewGuid(), "V-00001", "Luca Rossi", "Da verificare", false));
         using var pdf = PdfDocument.Open(bytes);
         var page = Assert.Single(pdf.GetPages());
         Assert.Contains("Gruppo", page.Text);

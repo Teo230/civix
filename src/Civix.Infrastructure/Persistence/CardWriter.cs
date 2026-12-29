@@ -50,8 +50,6 @@ internal sealed class CardWriter : ICardWriter
         Line(title, 12, 86, 9);
         Line(person.Name, 12, 65, 15);
         Line("Matricola  " + person.Number, 12, 47, 10);
-        Line(person.Membership + " / " + person.Status, 12, 29, 9);
-        Line(person.Team, 12, 14, 8);
         return pdf.Build();
     }
 }

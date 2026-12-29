@@ -12,21 +12,21 @@
     </div>
     <div class="records-toolbar">
         <label>Cerca volontari<input type="search" class="form-control" placeholder="Cerca per nome o squadra…" /></label>
-        <label>Squadra
+@*         <label>Squadra
             <select class="form-select">
                 <option value="">Tutte le squadre</option>
                 @foreach (var team in contacts.Select(c => c.Team).Where(t => t != "").Distinct().Order()) { <option>@team</option> }
             </select>
-        </label>
+        </label> *@
         <button type="button" class="btn" hidden>Azzera filtri</button>
     </div>
     <div class="records-scroll">
         <table class="records-table">
-            <thead><tr><th>Nome e cognome</th><th>Squadra</th><th>Telefono</th></tr></thead>
+            <thead><tr><th>Nome e cognome</th><th>Telefono</th></tr></thead>
             <tbody>
                 @foreach (var contact in contacts)
                 {
-                    <tr data-status="@contact.Team">
+                    <tr>
                         <td>
                             <strong>@contact.Name</strong>
                             @foreach (var (label, value) in contact.Fields)
@@ -34,7 +34,7 @@
                                 <small>@label · @value</small>
                             }
                         </td>
-                        <td>@contact.Team</td>
+                        @* <td>@contact.Team</td> *@
                         <td>
                             @if (contact.Editable)
                             {

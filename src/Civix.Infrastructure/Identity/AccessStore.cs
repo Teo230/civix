@@ -45,7 +45,7 @@ internal sealed partial class AccessStore(IDbContextFactory<CivixDb> factory, IP
         await using var db = await factory.CreateDbContextAsync();
         var members = await db.Volunteers.AsNoTracking().Include(v => v.Account)!.ThenInclude(a => a!.AdditionalRoles)
             .OrderBy(v => v.Name).ToArrayAsync();
-        return members.Select(v => new Member(v.Id, v.Name, v.Team, v.Account?.Id, v.Account?.Email,
+        return members.Select(v => new Member(v.Id, v.Name, v.Account?.Id, v.Account?.Email,
             v.Account?.Disabled == true, v.Account?.PasswordHash.Length > 0, v.Account?.ExternalKey != null,
             v.Account is { } a ? a.AdditionalRoles.Select(r => r.Id).Prepend(a.RoleId).ToArray() : [])).ToArray();
     }

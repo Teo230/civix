@@ -41,7 +41,7 @@ internal sealed partial class AccessStore
             var values = directory.Length == 0 ? [] : RegistryStore.Decode(protection, v.ProtectedDetails);
             var fields = directory.Where(f => !string.IsNullOrEmpty(values.GetValueOrDefault(f.Key)))
                 .ToDictionary(f => f.Label, f => values[f.Key]);
-            return new Contact(v.Id, v.Name, v.Team, phone, editable, fields);
+            return new Contact(v.Id, v.Name, phone, editable, fields);
         }).ToArray();
     }
 
@@ -72,7 +72,7 @@ internal sealed partial class AccessStore
         var a = await ActorAsync(db, actor);
         var visible = RegistryStore.Settings(await db.Companies.SingleAsync()).Phone.Visible(false, true);
         return new(new PersonalData(a.Email, a.AdditionalRoles.Prepend(a.Role).Select(r => r.Name).ToArray(),
-            a.Volunteer?.Name, a.Volunteer?.Team, visible ? Phone(a.Volunteer) : null, a.DisplayName), visible && CanEditPhone(a));
+            a.Volunteer?.Name, visible ? Phone(a.Volunteer) : null, a.DisplayName), visible && CanEditPhone(a));
     }
 
     private static bool CanEditPhone(Account account)
@@ -109,14 +109,12 @@ internal sealed partial class AccessStore
             .Select(v => new
             {
                 Name = name ? v.Name : null,
-                Team = team ? v.Team : null,
                 Phone = phone ? v.ProtectedPhone : null,
                 Email = email && v.Account != null ? v.Account.Email : null
             }).ToArrayAsync();
         return members.Select(v => fields.ToDictionary(f => f, f => f switch
         {
             "nome" => v.Name,
-            "squadra" => v.Team,
             "telefono" => v.Phone == null ? null : phones.Unprotect(v.Phone),
             "email" => v.Email,
             _ => throw new InvalidDataException()

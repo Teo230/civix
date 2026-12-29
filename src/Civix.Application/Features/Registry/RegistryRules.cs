@@ -14,12 +14,10 @@ public static class RegistryRules
         var values = new Dictionary<string, string>
         {
             ["nome"] = Text(Value("nome"), 100),
-            ["squadra"] = Text(Value("squadra"), 60, true),
             ["matricola"] = Text(Value("matricola"), 40, true).ToUpperInvariant(),
             ["associativo"] = Value("associativo", settings.Memberships[0]),
-            ["operativo"] = Value("operativo", settings.Statuses[0])
         };
-        if (!settings.Memberships.Contains(values["associativo"]) || !settings.Statuses.Contains(values["operativo"]))
+        if (!settings.Memberships.Contains(values["associativo"]))
             throw new InvalidDataException();
         foreach (var field in settings.Fields)
             values[field.Key] = field.Validate(Value(field.Key));

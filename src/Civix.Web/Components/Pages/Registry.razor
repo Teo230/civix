@@ -8,8 +8,8 @@
     <DeskMetric Label="Volontari in elenco" Value="@people.Length.ToString()" />
     @if (statuses.Contains("Operativo") && statuses.Contains("Non operativo"))
     {
-        <DeskMetric Label="Operativi" Value="@people.Count(p => p.Status == "Operativo").ToString()" />
-        <DeskMetric Label="Non operativi" Value="@people.Count(p => p.Status == "Non operativo").ToString()" />
+        <DeskMetric Label="Operativi" Value="@people.Count(p => p.Membership == "Operativo").ToString()" />
+        <DeskMetric Label="Non operativi" Value="@people.Count(p => p.Membership == "Non operativo").ToString()" />
     }
     else
     {
@@ -40,16 +40,15 @@
             <tbody>
                 @foreach (var person in people)
                 {
-                    <tr data-status="@person.Status">
+                    <tr data-status="@person.Membership">
                         <td>
                             <a class="person-name" href="/anagrafica/@person.Id">@person.Name</a>
                             @if (person.Pending) { <span class="record-status warning">Da esaminare</span> }
                         </td>
                         <td>@person.Number</td>
-                        <td>@person.Team</td>
                         <td>@phones.GetValueOrDefault(person.Id)</td>
                         <td>@person.Membership</td>
-                        <td><span class="record-status @(person.Status == "Operativo" ? "positive" : person.Status == "Non operativo" ? "warning" : "")">@person.Status</span></td>
+                        <td><span class="record-status @(person.Membership == "Operativo" ? "positive" : person.Membership == "Non operativo" ? "warning" : "")">@person.Membership</span></td>
                         <td><a href="/anagrafica/@person.Id" aria-label="Apri scheda @person.Name">Scheda ↗</a></td>
                     </tr>
                 }
@@ -69,7 +68,6 @@
     {
         phones = (await Access.ContactsAsync(Http.User.Actor())).ToDictionary(c => c.Id, c => c.Phone);
         people = await Store.EntriesAsync();
-        statuses = (await Store.SettingsAsync()).Statuses;
         columns = await Store.ExportColumnsAsync(Http.User.Actor());
     }
 }

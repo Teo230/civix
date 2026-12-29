@@ -73,7 +73,6 @@ public sealed class AccessPersistenceTests
             var registry = scope.ServiceProvider.GetRequiredService<IRegistryStore>();
             var legacy = await registry.EntriesAsync();
             Assert.Equal(2, legacy.Select(p => p.Number).Distinct().Count());
-            Assert.All(legacy, p => Assert.Equal("Da verificare", p.Status));
             var ada = (await registry.RecordAsync(legacy.Single(p => p.Name == "Ada").Id))!;
             Assert.Equal("Migrazione 0.3.0", Assert.Single(ada.History).Action);
             ada.Values["operativo"] = "Operativo";
@@ -85,7 +84,6 @@ public sealed class AccessPersistenceTests
             await registry.SaveAsync(admin.Id, new(ada.Person.Id, current.Revision, current.Values));
             var archived = (await registry.RecordAsync(ada.Person.Id))!;
             Assert.Equal(ada.Person.Number, archived.Person.Number);
-            Assert.Equal(["Non operativo", "Operativo", "Da verificare"], archived.History.Select(e => e.Status));
             var accounts = scope.ServiceProvider.GetRequiredService<IAccountService>();
             var original = await accounts.AuthenticateAsync(admin.Email, password);
             Assert.NotNull(original);

@@ -21,22 +21,20 @@ internal sealed partial class RegistryStore
     {
         var result = Decode(v.ProtectedDetails);
         result["nome"] = v.Name;
-        result["squadra"] = v.Team;
         result["matricola"] = v.Number;
         result["associativo"] = v.Membership;
-        result["operativo"] = v.Status;
         result["telefono"] = v.ProtectedPhone == null ? "" : phones.Unprotect(v.ProtectedPhone);
         return result;
     }
 
     private static Entry Summary(Volunteer v) =>
-        new(v.Id, v.Number, v.Name, v.Team, v.Membership, v.Status, v.ProtectedProposal != null);
+        new(v.Id, v.Number, v.Name, v.Membership, v.ProtectedProposal != null);
 
     public async Task<Entry[]> EntriesAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.Volunteers.OrderByDescending(v => v.ProtectedProposal != null).ThenBy(v => v.Name)
-            .Select(v => new Entry(v.Id, v.Number, v.Name, v.Team, v.Membership, v.Status, v.ProtectedProposal != null))
+            .Select(v => new Entry(v.Id, v.Number, v.Name, v.Membership, v.ProtectedProposal != null))
             .ToArrayAsync();
     }
 
@@ -66,16 +64,14 @@ internal sealed partial class RegistryStore
     internal static void Record(Volunteer v, Guid? actor, string action)
     {
         v.Revision = Guid.NewGuid();
-        v.History.Add(new RegistryEvent { ActorId = actor, Action = action, Membership = v.Membership, Status = v.Status });
+        v.History.Add(new RegistryEvent { ActorId = actor, Action = action, Membership = v.Membership });
     }
 
     private void Apply(RegistrySettings settings, Volunteer v, Dictionary<string, string> values, Guid? actor, string action)
     {
         v.Name = values["nome"];
-        v.Team = values["squadra"];
         v.Number = values["matricola"];
         v.Membership = values["associativo"];
-        v.Status = values["operativo"];
         v.ProtectedPhone = values["telefono"] == "" ? null : phones.Protect(values["telefono"]);
         var extra = settings.Fields.Where(f => f.Key != "telefono").ToDictionary(f => f.Key, f => values[f.Key]);
         v.ProtectedDetails = details.Protect(JsonSerializer.Serialize(extra));
@@ -95,7 +91,7 @@ internal sealed partial class RegistryStore
                     var index = 0;
                     values["matricola"] = settings.NextNumber(numbers.ToHashSet(), ref index);
                 }
-                var added = new Volunteer { Name = "", Team = "" };
+                var added = new Volunteer { Name = "" };
                 Apply(settings, added, values, actor, "Creazione");
                 db.Volunteers.Add(added);
             }
@@ -153,7 +149,7 @@ internal sealed partial class RegistryStore
             if (valid.Length == 0 || !valid.Select(r => r.Line).SequenceEqual(confirmedLines)) throw new InvalidDataException();
             foreach (var row in valid)
             {
-                var v = new Volunteer { Name = "", Team = "" };
+                var v = new Volunteer { Name = "" };
                 Apply(settings, v, row.Values, actor, "Importazione");
                 db.Volunteers.Add(v);
             }

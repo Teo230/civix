@@ -8,5 +8,4 @@ public sealed class RegistryEvent
     public DateTime AtUtc { get; set; } = DateTime.UtcNow;
     public required string Action { get; set; }
     public required string Membership { get; set; }
-    public required string Status { get; set; }
 }

@@ -59,12 +59,10 @@ internal static class AccessEndpoints
                 data.Email,
                 data.Roles,
                 data.Name,
-                data.Team,
                 data.Phone,
                 data.DisplayName,
                 record?.Person.Number,
                 record?.Person.Membership,
-                record?.Person.Status,
                 Fields = record?.Fields.ToDictionary(f => f.Label, f => record.Values.GetValueOrDefault(f.Key))
             }), "application/json", "dati-personali.json");
         }).RequireAuthorization();

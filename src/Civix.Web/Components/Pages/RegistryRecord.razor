@@ -4,10 +4,10 @@
 @inject IRegistryStore Store
 
 <RegistryHeader Title="@(record?.Person.Name ?? "Nuova scheda")" Avatar="@record?.Person.Name"
-                Description="@(record?.Person.Team ?? "Inserisci i dati del volontario e scegli gli stati iniziali.")">
+                Description="@(record?.Person.Membership ?? "Inserisci i dati del volontario e scegli gli stati iniziali.")">
     @if (record != null)
     {
-        <span class="record-status @(record.Person.Status == "Operativo" ? "positive" : "")">@record.Person.Status</span>
+        <span class="record-status @(record.Person.Membership == "Operativo" ? "positive" : "")">@record.Person.Membership</span>
     }
 </RegistryHeader>
 @if (settings != null && (Id == null || record != null))
@@ -18,7 +18,6 @@
         <section class="desk-metrics mb-4" aria-label="Riepilogo volontario">
             <DeskMetric Label="Matricola" Value="@p.Number" />
             <DeskMetric Label="Stato associativo" Value="@p.Membership" />
-            <DeskMetric Label="Stato operativo" Value="@p.Status" />
         </section>
     }
     @if (record?.Proposal is { } changes)
@@ -46,7 +45,6 @@
                 <h2>Anagrafica volontario</h2>
                 <dl class="profile-info">
                     <dt>Nome</dt><dd>@record.Person.Name</dd>
-                    <dt>Squadra</dt><dd>@(record.Person.Team.Length > 0 ? record.Person.Team : "Non assegnata")</dd>
                     @foreach (var field in record.Fields)
                     {
                         var value = record.Values.GetValueOrDefault(field.Key);
@@ -62,7 +60,7 @@
                 <h2>Storico</h2>
                 @foreach (var item in record.History)
                 {
-                    <div class="py-2 border-top text-break">@item.AtUtc.ToString("dd/MM/yyyy HH:mm") UTC · @item.Action · @item.Membership · @item.Status</div>
+                    <div class="py-2 border-top text-break">@item.AtUtc.ToString("dd/MM/yyyy HH:mm") UTC · @item.Action · @item.Membership</div>
                 }
             </section>
         </div>

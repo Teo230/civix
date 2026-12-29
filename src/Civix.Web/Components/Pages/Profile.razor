@@ -6,9 +6,18 @@
 
 <PageTitle>Il mio profilo · Civix</PageTitle>
 <DeskHeading Title="Il mio profilo" Avatar="@(profile?.Data.Name ?? profile?.Data.Email)" Description="@profile?.Data.Email" />
-@if (Result == "ok") { <p class="alert alert-success" role="status">Profilo aggiornato.</p> }
-@if (Result == "inviata") { <p class="alert alert-success" role="status">Richiesta inviata alla segreteria.</p> }
-@if (Result == "errore") { <p class="alert alert-danger" role="alert">Controlla i dati del profilo e riprova.</p> }
+@if (Result == "ok")
+{
+    <p class="alert alert-success" role="status">Profilo aggiornato.</p>
+}
+@if (Result == "inviata")
+{
+    <p class="alert alert-success" role="status">Richiesta inviata alla segreteria.</p>
+}
+@if (Result == "errore")
+{
+    <p class="alert alert-danger" role="alert">Controlla i dati del profilo e riprova.</p>
+}
 @if (profile != null)
 {
     var data = profile.Data;
@@ -23,8 +32,6 @@
                     {
                         <dt>Nome e cognome</dt>
                         <dd>@data.Name</dd>
-                        <dt>Squadra</dt>
-                        <dd>@(string.IsNullOrEmpty(data.Team) ? "Non assegnata" : data.Team)</dd>
                     }
                     <dt>Ruoli</dt>
                     <dd>@string.Join(", ", data.Roles)</dd>
@@ -37,7 +44,7 @@
                 <a class="btn" href="/azioni/personale.json" download>Scarica i miei dati (JSON)</a>
             </section>
         </div>
-        <div>
+        @* <div>
             <form method="post" class="card card-body gap-3" action="/azioni/profilo">
                 <AntiforgeryToken />
                 <h2>Modifica profilo</h2>
@@ -49,14 +56,17 @@
                 </div>
                 <button class="btn btn-primary align-self-start">Salva profilo</button>
             </form>
-        </div>
+        </div> *@
     </div>
     @if (record != null)
     {
         <section class="card card-body mt-3">
             <h2>Scheda personale · @record.Person.Number</h2>
-            <p>@record.Person.Membership · @record.Person.Status</p>
-            @if (record.Person.Pending) { <p role="status">Richiesta in attesa di approvazione.</p> }
+            <p>@record.Person.Membership</p>
+            @if (record.Person.Pending)
+            {
+                <p role="status">Richiesta in attesa di approvazione.</p>
+            }
             <form method="post" action="/azioni/richiesta">
                 <AntiforgeryToken />
                 <input type="hidden" name="id" value="@record.Person.Id" />

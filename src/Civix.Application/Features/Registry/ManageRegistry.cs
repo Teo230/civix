@@ -38,7 +38,6 @@ public sealed class ManageRegistry(IRegistryStore store)
         return store.ConfigureAsync(s => s with
         {
             Memberships = List(memberships),
-            Statuses = List(statuses),
             Prefix = Text(prefix, 20, true).ToUpperInvariant(),
             Digits = digits,
             CardTitle = Text(card, 80)

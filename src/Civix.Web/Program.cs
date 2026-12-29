@@ -1,3 +1,4 @@
+using System.Reflection;
 using Civix.Application.Features.Access;
 using Civix.Infrastructure.Installation;
 using Civix.Web.Components;
@@ -23,6 +24,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     Args = recovery ? [] : args,
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
 });
+builder.Configuration.AddUserSecrets<Program>();
 
 builder.ConfigureWindowsService(recovery);
 builder.Services.AddCivixServices(builder.Configuration);

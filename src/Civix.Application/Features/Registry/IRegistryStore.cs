@@ -7,7 +7,7 @@ public sealed record Organization(string Legal, string Contacts, string Registra
 public sealed record Term(Guid Id, string Person, string Title, DateOnly Start, DateOnly End, bool Document);
 public sealed record Structure(Organization Details, Site[] Sites, Term[] Terms);
 
-public sealed record Entry(Guid Id, string Number, string Name, string Team, string Membership, string Status, bool Pending);
+public sealed record Entry(Guid Id, string Number, string Name, string Membership, bool Pending);
 public sealed record RecordView(Entry Person, Guid Revision, RegistryField[] Fields, Dictionary<string, string> Values,
     Dictionary<string, string>? Proposal, RegistryEvent[] History);
 public sealed record Change(Guid Id, Guid Revision, Dictionary<string, string> Values);
